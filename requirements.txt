@@ -1,0 +1,6 @@
+flask>=3.0
+flask-wtf>=1.2
+flask-migrate>=4.0
+flask-limiter>=3.5
+email-validator>=2.1
+gunicorn>=22.0

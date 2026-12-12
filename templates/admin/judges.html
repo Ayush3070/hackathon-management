@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Manage judges · {{ FEST_NAME }}{% endblock %}
+{% block body %}
+<div class="wrap">
+  <div class="page-head">
+    <div><span class="kicker">// admin</span><h1>Judges</h1><p>Register judges and assign them to events.</p></div>
+    <a class="btn primary" href="{{ url_for('web.admin') }}">← control room</a>
+  </div>
+
+  <div class="panel" style="margin-bottom:40px">
+    <div class="panel-head"><span class="label">Judges</span></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Name</th><th>Email</th><th>Assigned events</th><th></th></tr></thead>
+      <tbody>
+      {% for j in judges %}
+        <tr>
+          <td>{{ j.name }}</td>
+          <td class="muted">{{ j.email }}</td>
+          <td>
+            {% for ev in j.events %}{{ ev.title }}<br>{% else %}<span class="muted">None</span>{% endfor %}
+          </td>
+          <td><div class="actions"><a class="btn sm ghost" href="{{ url_for('web.admin_judges') }}#assign">Assign</a></div></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="4" class="empty-state">No judges yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </div>
+
+  <div class="panel" id="assign">
+    <div class="panel-head"><span class="label">Assign judge to event</span></div>
+    <div class="panel-body">
+      <form method="post" action="{{ url_for('web.admin_assign_judge', event_id=events[0].id) if events else '#' }}">
+        <div class="row">
+          <div class="field"><label>Event</label>
+            <select name="event_id">
+              {% for e in events %}<option value="{{ e.id }}">{{ e.title }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="field"><label>Judge</label>
+            <select name="judge_id">
+              {% for j in judges %}<option value="{{ j.id }}">{{ j.name }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+        <button class="btn primary">Assign →</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

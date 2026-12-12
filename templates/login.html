@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Log in · {{ FEST_NAME }}{% endblock %}
+{% block body %}
+<div class="wrap">
+  <div class="auth">
+    <span class="kicker">// team console</span>
+    <h1>Leader log in</h1>
+    <p class="muted" style="margin-bottom:24px">Use the email and password you registered with.</p>
+    <form class="panel" method="post">
+      {{ csrf_token() }}
+      <div class="panel-body">
+        <div class="field"><label>Leader email</label><input type="email" name="email" required autofocus></div>
+        <div class="field"><label>Password</label><input type="password" name="password" required></div>
+        <button class="btn primary" style="justify-content:center">Log in →</button>
+      </div>
+    </form>
+    <p class="muted" style="margin-top:18px;font-size:14px">New team? <a href="{{ url_for('web.register') }}" style="color:var(--accent)">Register here</a></p>
+    <p class="muted" style="margin-top:8px;font-size:14px">Forgot password? <a href="{{ url_for('web.forgot_password') }}" style="color:var(--accent)">Reset it</a></p>
+  </div>
+</div>
+{% endblock %}

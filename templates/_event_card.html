@@ -1,0 +1,17 @@
+<a class="card reveal" href="{{ url_for('web.event_detail', event_id=e.id) }}">
+  <div class="top">
+    <span class="tag">{{ e.category }}</span>
+    <span>
+      {% if registered is defined and e.id in registered %}<span class="pill mine">Registered</span>{% endif %}
+      <span class="pill {{ e.status }}">{{ STATUSES[e.status] }}</span>
+    </span>
+  </div>
+  <h3>{{ e.title }}</h3>
+  <p>{{ e.description | truncate(130) }}</p>
+  <div class="meta">
+    <span>{{ e.starts_at | when }}</span>
+    {% if e.venue %}<span>{{ e.venue }}</span>{% endif %}
+    {% if e.teams is defined %}<span>{{ e.teams }} team{{ '' if e.teams == 1 else 's' }}</span>{% endif %}
+    <span class="arrow" style="margin-left:auto">→</span>
+  </div>
+</a>

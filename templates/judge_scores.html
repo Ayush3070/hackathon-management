@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}{{ ev.title }} · judge scores · {{ FEST_NAME }}{% endblock %}
+{% block body %}
+<div class="wrap">
+  <div class="page-head">
+    <div><a class="label" href="{{ url_for('web.judge_dashboard') }}">← judge dashboard</a><h1 style="margin-top:10px">{{ ev.title }}</h1></div>
+    <span class="pill {{ ev.status }}">{{ STATUSES[ev.status] }}</span>
+  </div>
+  <form method="post" class="panel">
+    {{ csrf_token() }}
+    <div class="table-wrap"><table>
+      <thead><tr><th>Team</th><th>Institution</th><th style="width:140px">Score</th><th>Remarks</th></tr></thead>
+      <tbody>
+      {% for t in teams %}
+        <tr>
+          <td><span class="mono" style="color:var(--accent);font-size:12px">{{ team_code(t.id) }}</span><div>{{ t.name }}</div></td>
+          <td class="muted">{{ t.institution }}</td>
+          <td><input class="inline-input" type="number" step="0.5" min="0" max="{{ ev.max_score }}" name="score_{{ t.id }}" value="{{ '%g' % t.score if t.score is not none }}"></td>
+          <td><input name="remarks_{{ t.id }}" value="{{ t.remarks or '' }}" placeholder="optional"></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="4" class="empty-state">No teams registered yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    <div class="panel-head" style="border-top:1px solid var(--line);border-bottom:0;justify-content:flex-end">
+      <button class="btn primary">Save scores →</button>
+    </div>
+  </form>
+  <p class="hint" style="margin-top:12px">Score out of {{ ev.max_score }}. Remarks are shown publicly on the leaderboard.</p>
+</div>
+{% endblock %}

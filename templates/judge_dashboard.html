@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Judge dashboard · {{ FEST_NAME }}{% endblock %}
+{% block body %}
+<div class="wrap">
+  <div class="page-head">
+    <div><span class="kicker">// judge console</span><h1>Assigned events</h1><p>Enter scores for the events you've been assigned to judge.</p></div>
+    <a class="btn" href="{{ url_for('web.judge_logout') }}">Log out</a>
+  </div>
+  {% if events %}
+  <div class="grid cols-2">
+    {% for e in events %}
+    <a class="card" href="{{ url_for('web.judge_scores', event_id=e.id) }}">
+      <div class="top"><span class="tag">{{ e.category }}</span><span class="arrow">→</span></div>
+      <h3>{{ e.title }}</h3>
+      <p>{{ e.description | truncate(130) }}</p>
+      <div class="meta">
+        <span>{{ e.starts_at | when }}</span>
+        {% if e.venue %}<span>{{ e.venue }}</span>{% endif %}
+        <span class="arrow" style="margin-left:auto">→</span>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="panel empty-state"><span class="label">No events assigned</span>An organiser will assign you to events.</div>
+  {% endif %}
+</div>
+{% endblock %}

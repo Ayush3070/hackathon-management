@@ -1,0 +1,30 @@
+{% if board %}
+<div class="podium">
+  {% for slot, cls, label in [(1,'p2','02'),(0,'p1','01'),(2,'p3','03')] %}
+  <div class="{{ cls }}">
+    {% if board|length > slot %}
+      <span class="place">{{ label }}</span>
+      <span class="name">{{ board[slot].name }}</span>
+      <span class="pts">{{ board[slot].score if board[slot].score is defined else board[slot].points }} pts</span>
+    {% else %}<span class="place empty">{{ label }}</span><span class="empty">—</span>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+<div class="panel table-wrap">
+  <table>
+    <thead><tr><th>#</th><th>Team</th><th>Institution</th><th class="num">Score</th></tr></thead>
+    <tbody>
+    {% for r in board %}
+      <tr class="{{ 'me' if me and me.id == r.id }}">
+        <td class="rank r{{ r.rank }}">{{ '%02d' % r.rank }}</td>
+        <td>{{ r.name }}{% if r.remarks %}<div class="hint">{{ r.remarks }}</div>{% endif %}</td>
+        <td class="muted">{{ r.institution }}</td>
+        <td class="num">{{ r.score if r.score is defined else r.points }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="panel empty-state"><span class="label">No scores</span>No teams were scored for this event.</div>
+{% endif %}

@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Register · {{ FEST_NAME }}{% endblock %}
+{% block body %}
+<div class="wrap" style="max-width:860px">
+  <div class="page-head">
+    <div><span class="kicker">// team registration</span><h1>Register your team</h1>
+    <p>The leader fills this in for everyone. Teams are {{ MIN_MEMBERS }}–{{ MAX_MEMBERS }} people, leader included.</p></div>
+  </div>
+  {% if errors %}<ul class="errors" style="margin-bottom:24px">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  <form class="form" method="post" autocomplete="off">
+    {{ csrf_token() }}
+    <fieldset>
+      <legend>01 · Team</legend>
+      <div class="row">
+        <div class="field"><label for="team_name">Team name</label><input id="team_name" name="team_name" required minlength="3" maxlength="40" value="{{ form.team_name }}" placeholder="e.g. Null Pointers"></div>
+        <div class="field"><label for="institution">College / Institution</label><input id="institution" name="institution" required value="{{ form.institution }}" placeholder="Your college"></div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>02 · Team leader</legend>
+      <div class="row three">
+        <div class="field"><label>Full name</label><input name="leader_name" required value="{{ form.leader_name }}"></div>
+        <div class="field"><label>Email</label><input type="email" name="leader_email" required value="{{ form.leader_email }}"></div>
+        <div class="field"><label>Phone</label><input name="leader_phone" required value="{{ form.leader_phone }}" placeholder="+91 98xxxxxxx"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Password</label><input type="password" name="password" required minlength="8"><span class="hint">Used to log in to the team console.</span></div>
+        <div class="field"><label>Confirm password</label><input type="password" name="password2" required minlength="8"></div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>03 · Members</legend>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <span class="counter" id="counter"></span>
+        <button type="button" class="btn sm" id="add">+ Add member</button>
+      </div>
+      <div id="members">
+        {% set names = form.getlist('m_name') if form else [] %}
+        {% set emails = form.getlist('m_email') if form else [] %}
+        {% set phones = form.getlist('m_phone') if form else [] %}
+        {% set years = form.getlist('m_year') if form else [] %}
+        {% for i in range(names|length if names else 1) %}
+        <div class="member">
+          <div class="idx"><span>MEMBER</span><button type="button" class="rm">remove</button></div>
+          <div class="row four">
+            <div class="field"><label>Name</label><input name="m_name" value="{{ names[i] if names else '' }}"></div>
+            <div class="field"><label>Email</label><input type="email" name="m_email" value="{{ emails[i] if emails else '' }}"></div>
+            <div class="field"><label>Phone</label><input name="m_phone" value="{{ phones[i] if phones else '' }}"></div>
+            <div class="field"><label>Year</label>
+              <select name="m_year">
+                {% for y in ['FE','SE','TE','BE','Other'] %}<option {{ 'selected' if years and years[i] == y }}>{{ y }}</option>{% endfor %}
+              </select></div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </fieldset>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap">
+      <span class="muted" style="font-size:14px">Already registered? <a href="{{ url_for('web.login') }}" style="color:var(--accent)">Log in</a></span>
+      <button class="btn primary">Create team →</button>
+    </div>
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const MAX = {{ MAX_MEMBERS }} - 1, MIN = {{ MIN_MEMBERS }} - 1;
+  const list = document.getElementById('members'), add = document.getElementById('add'), counter = document.getElementById('counter');
+  const refresh = () => {
+    const items = list.querySelectorAll('.member');
+    items.forEach((m, i) => {
+      m.querySelector('.idx span').textContent = 'MEMBER ' + String(i + 2).padStart(2, '0');
+      m.querySelector('.rm').style.visibility = items.length > MIN ? 'visible' : 'hidden';
+    });
+    counter.textContent = `${items.length + 1} / {{ MAX_MEMBERS }} people incl. leader`;
+    add.disabled = items.length >= MAX; add.style.opacity = add.disabled ? .4 : 1;
+  };
+  add.onclick = () => {
+    const clone = list.querySelector('.member').cloneNode(true);
+    clone.querySelectorAll('input').forEach(i => i.value = '');
+    clone.querySelector('select').selectedIndex = 0;
+    list.appendChild(clone); refresh(); clone.querySelector('input').focus();
+  };
+  list.addEventListener('click', e => { if (e.target.classList.contains('rm')) { e.target.closest('.member').remove(); refresh(); } });
+  refresh();
+})();
+</script>
+{% endblock %}

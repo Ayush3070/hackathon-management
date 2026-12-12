@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="wrap">
+  <div class="page-head">
+    <div><a class="label" href="{{ url_for('web.admin') }}">← control room</a><h1 style="margin-top:10px">{{ ev.title }} · scores</h1>
+    <p>Score out of {{ ev.max_score }}. Leave blank to clear. Publishing pushes results to the public leaderboard.</p></div>
+    {% set e = ev %}{% include "admin/_lifecycle.html" %}
+  </div>
+  {% if teams %}
+  <form method="post" class="panel">
+    {{ csrf_token() }}
+    <div class="table-wrap"><table>
+      <thead><tr><th>Team</th><th>Institution</th><th style="width:140px">Score</th><th>Remarks</th></tr></thead>
+      <tbody>
+      {% for t in teams %}
+        <tr>
+          <td><span class="mono" style="color:var(--accent);font-size:12px">{{ team_code(t.id) }}</span><div>{{ t.name }}</div></td>
+          <td class="muted">{{ t.institution }}</td>
+          <td><input class="inline-input" type="number" step="0.5" min="0" max="{{ ev.max_score }}" name="score_{{ t.id }}" value="{{ '%g' % t.score if t.score is not none }}"></td>
+          <td><input name="remarks_{{ t.id }}" value="{{ t.remarks or '' }}" placeholder="optional, shown publicly"></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    <div class="panel-head" style="border-top:1px solid var(--line);border-bottom:0;justify-content:flex-end">
+      <button class="btn" name="save" value="1">Save scores</button>
+      <button class="btn primary" name="publish" value="1" onclick="return confirm('Save and publish the leaderboard for {{ ev.title }}?')">Save &amp; publish →</button>
+    </div>
+  </form>
+  {% if ev.status == 'open' %}<p class="hint" style="margin-top:12px">Tip: close the event before publishing so no more teams join mid-judging.</p>{% endif %}
+  {% else %}
+  <div class="panel empty-state"><span class="label">No teams</span>No team has registered for this event yet.</div>
+  {% endif %}
+</div>
+{% endblock %}
