@@ -1,0 +1,5 @@
+{% set order = ['upcoming','open','closed','results'] %}
+{% set idx = order.index(e.status) %}
+<div class="lifecycle">
+  {% for s in order %}<span class="{{ 'now' if loop.index0 == idx else ('done' if loop.index0 < idx) }}">{{ STATUSES[s] }}</span>{% endfor %}
+</div>

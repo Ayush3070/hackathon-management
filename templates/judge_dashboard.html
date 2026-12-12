@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Judge dashboard · {{ FEST_NAME }}{% endblock %}
+{% block body %}
+<div class="wrap">
+  <div class="page-head">
+    <div><span class="kicker">// judge console</span><h1>Hi, {{ me.name }}</h1><p>Open an event to review each team's project and enter your score. Other judges can't see your marks, and the leaderboard uses the average of all judges.</p></div>
+    <a class="btn" href="{{ url_for('web.judge_logout') }}">Log out</a>
+  </div>
+  {% if events %}
+  <div class="grid cols-2">
+    {% for e in events %}
+    <a class="card" href="{{ url_for('web.judge_scores', event_id=e.id) }}">
+      <div class="top"><span class="tag">{{ e.category }}</span><span class="pill {{ e.status }}">{{ STATUSES[e.status] }}</span></div>
+      <h3>{{ e.title }}</h3>
+      <div class="progress"><span style="width:{{ (100 * e.mine / e.teams) | round | int if e.teams else 0 }}%"></span></div>
+      <div class="meta">
+        <span>{{ e.mine }}/{{ e.teams }} scored by you</span>
+        <span>{{ e.submitted }} project{{ '' if e.submitted == 1 else 's' }} in</span>
+        <span class="arrow" style="margin-left:auto">→</span>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="panel empty-state"><span class="label">No events assigned</span>An organiser will assign you to events. Refresh this page once they have.</div>
+  {% endif %}
+</div>
+{% endblock %}

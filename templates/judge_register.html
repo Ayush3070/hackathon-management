@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Judge register · {{ FEST_NAME }}{% endblock %}
+{% block body %}
+<div class="wrap" style="max-width:560px">
+  <div class="page-head">
+    <div><span class="kicker">// judge registration</span><h1>Register as a judge</h1>
+    <p>Judges review team projects and score the events they're assigned to.</p></div>
+  </div>
+  {% if not invite_enabled %}
+  <div class="panel empty-state"><span class="label">By invitation</span>Judge accounts are created by the organisers. If you're judging, ask them for your login, then <a href="{{ url_for('web.judge_login') }}" style="color:var(--accent)">log in here</a>.</div>
+  {% else %}
+  {% if errors %}<ul class="errors" style="margin-bottom:24px">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  <form class="form panel" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="panel-body">
+      <div class="field"><label>Invite code</label><input name="invite_code" required autocomplete="off"><span class="hint">From the organisers.</span></div>
+      <div class="field"><label>Full name</label><input name="name" required value="{{ request.form.name or '' }}"></div>
+      <div class="field"><label>Email</label><input type="email" name="email" required value="{{ request.form.email or '' }}"></div>
+      <div class="field"><label>Password</label><input type="password" name="password" required minlength="8"></div>
+      <div class="field"><label>Confirm password</label><input type="password" name="password2" required minlength="8"></div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:10px"><a class="btn ghost" href="{{ url_for('web.judge_login') }}">Already have an account?</a><button class="btn primary">Register →</button></div>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

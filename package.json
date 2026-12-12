@@ -1,0 +1,15 @@
+{
+  "dependencies": {
+    "@neon/config": "^1.14.20",
+    "@neon/env": "^2.1.23",
+    "@neon/realtime": "^0.2.3",
+    "dotenv": "^18.0.10",
+    "pg": "^8.23.1"
+  },
+  "type": "module",
+  "scripts": {
+    "realtime:api": "node realtime/server.mjs",
+    "realtime:subscribe": "node realtime/subscriber.mjs",
+    "realtime:demo": "node realtime/demo.mjs"
+  }
+}

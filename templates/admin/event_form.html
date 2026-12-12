@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="wrap" style="max-width:760px">
+  <div class="page-head"><div><a class="label" href="{{ url_for('web.admin') }}">← control room</a><h1 style="margin-top:10px">{{ 'Edit event' if ev else 'New event' }}</h1></div></div>
+  <form class="form" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <fieldset>
+      <legend>Details</legend>
+      <div class="row">
+        <div class="field"><label>Title</label><input name="title" required value="{{ ev.title if ev }}"></div>
+        <div class="field"><label>Category</label><input name="category" required value="{{ ev.category if ev }}" placeholder="e.g. Cybersecurity"></div>
+      </div>
+      <div class="field"><label>Description</label><textarea name="description" required>{{ ev.description if ev }}</textarea></div>
+      <div class="row three">
+        <div class="field"><label>Venue</label><input name="venue" value="{{ ev.venue if ev }}"></div>
+        <div class="field"><label>Starts at</label><input type="datetime-local" name="starts_at" value="{{ ev.starts_at if ev }}"></div>
+        <div class="field"><label>Max score</label><input type="number" min="1" name="max_score" value="{{ ev.max_score if ev else 100 }}"></div>
+        <div class="field"><label>Max teams (optional)</label><input type="number" min="1" name="max_teams" value="{{ ev.max_teams if ev.max_teams is not none else '' }}"><span class="hint">Leave blank for unlimited.</span></div>
+      </div>
+    </fieldset>
+    <div style="display:flex;justify-content:flex-end;gap:10px"><a class="btn ghost" href="{{ url_for('web.admin') }}">Cancel</a><button class="btn primary">Save event →</button></div>
+  </form>
+</div>
+{% endblock %}

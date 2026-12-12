@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Edit team · {{ FEST_NAME }}{% endblock %}
+{% block body %}
+<div class="wrap" style="max-width:640px">
+  <div class="page-head">
+    <div><a class="label" href="{{ url_for('web.dashboard') }}">← team console</a><h1 style="margin-top:10px">Edit team profile</h1></div>
+  </div>
+  <form class="form" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <fieldset>
+      <legend>Details</legend>
+      <div class="row">
+        <div class="field"><label>Team name</label><input name="team_name" required value="{{ me.name }}" readonly></div>
+        <div class="field"><label>Team ID</label><input name="team_id" value="{{ team_code(me.id) }}" readonly></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Institution</label><input name="institution" required value="{{ me.institution }}"></div>
+        <div class="field"><label>Leader name</label><input name="leader_name" required value="{{ me.leader_name }}"></div>
+      </div>
+      <div class="row three">
+        <div class="field"><label>Leader email</label><input type="email" name="leader_email" required value="{{ me.leader_email }}"></div>
+        <div class="field"><label>Leader phone</label><input name="leader_phone" required value="{{ me.leader_phone }}"></div>
+      </div>
+    </fieldset>
+    <div style="display:flex;justify-content:flex-end;gap:10px"><a class="btn ghost" href="{{ url_for('web.dashboard') }}">Cancel</a><button class="btn primary">Save changes →</button></div>
+  </form>
+  <hr style="border-color:var(--line);margin:32px 0">
+  <div class="panel">
+    <div class="panel-head"><span class="label">Roster ({{ members|length }})</span></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Year</th></tr></thead>
+      <tbody>
+      {% for m in members %}
+      <tr><td>{{ m.name }}</td><td class="muted">{{ m.email or '—' }}</td><td class="muted mono">{{ m.phone or '—' }}</td><td class="muted mono">{{ m.year or '—' }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </div>
+</div>
+{% endblock %}

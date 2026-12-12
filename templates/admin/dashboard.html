@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Control room · {{ FEST_NAME }}{% endblock %}
+{% block body %}
+<div class="wrap">
+  <div class="page-head">
+    <div><span class="kicker">// admin</span><h1>Control room</h1><p>Open and close events, score teams, publish results.</p></div>
+    <div class="actions">
+      <a class="btn" href="{{ url_for('web.admin_judges') }}">Judges · {{ n_judges }}</a>
+      <a class="btn primary" href="{{ url_for('web.admin_event_form') }}">+ New event</a>
+    </div>
+  </div>
+
+  <div class="stats" style="border:1px solid var(--line);border-radius:4px;margin-bottom:40px">
+    <div class="stat"><div class="label">Teams</div><div class="n">{{ team_count }}</div></div>
+    <div class="stat"><div class="label">Events</div><div class="n">{{ events|length }}</div></div>
+    <div class="stat"><div class="label">Live</div><div class="n live">{{ events|selectattr('status','equalto','open')|list|length }}</div></div>
+    <div class="stat"><div class="label">Results out</div><div class="n">{{ events|selectattr('status','equalto','results')|list|length }}</div></div>
+  </div>
+
+  <div class="panel" style="margin-bottom:40px">
+    <div class="panel-head"><span class="label">Events</span></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Event</th><th>Lifecycle</th><th class="num">Teams</th><th class="num">Projects</th><th class="num">Judges</th><th class="num">Actions</th></tr></thead>
+      <tbody>
+      {% for e in events %}
+        <tr>
+          <td><a href="{{ url_for('web.event_detail', event_id=e.id) }}">{{ e.title }}</a><div class="hint">{{ e.category }} · {{ e.starts_at | when }}</div></td>
+          <td>{% include "admin/_lifecycle.html" %}</td>
+          <td class="num">{{ e.teams }}</td>
+          <td class="num">{{ e.submitted }}/{{ e.teams }}</td>
+          <td class="num">{% if e.n_judges %}{{ e.n_judges }}{% else %}<a href="{{ url_for('web.admin_judges') }}" class="muted">assign</a>{% endif %}</td>
+          <td><div class="actions">
+            {% set next = {'upcoming': ('open', 'Start'), 'open': ('closed', 'Close'), 'closed': ('results', 'Publish'), 'results': ('closed', 'Unpublish')}[e.status] %}
+            <form class="status-form" method="post" action="{{ url_for('web.admin_set_status', event_id=e.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="status" value="{{ next[0] }}">
+              <button class="btn sm {{ 'primary' if next[0] != 'closed' or e.status == 'open' }}">{{ next[1] }}</button>
+            </form>
+            <a class="btn sm" href="{{ url_for('web.admin_scores', event_id=e.id) }}">Review &amp; scores</a>
+            <a class="btn sm ghost" href="{{ url_for('web.admin_event_form', event_id=e.id) }}">Edit</a>
+            <form class="status-form" method="post" action="{{ url_for('web.admin_delete_event', event_id=e.id) }}" onsubmit="return confirm({{ ('Delete ' ~ e.title ~ ' with all its projects and scores?') | tojson | forceescape }})">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn sm danger">Delete</button>
+            </form>
+          </div></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" class="empty-state">No events. Create one.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><span class="label">Registered teams</span></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Team ID</th><th>Team</th><th>Leader</th><th class="num">Size</th><th class="num">Events</th><th></th></tr></thead>
+      <tbody>
+      {% for t in teams %}
+        <tr>
+          <td class="mono" style="color:var(--accent)">{{ team_code(t.id) }}</td>
+          <td><a href="{{ url_for('web.admin_team', team_id=t.id) }}">{{ t.name }}</a><div class="hint">{{ t.institution }}</div></td>
+          <td>{{ t.leader_name }}<div class="hint">{{ t.leader_email }}</div></td>
+          <td class="num">{{ t.size }}</td>
+          <td class="num">{{ t.n_events }}</td>
+          <td><div class="actions"><a class="btn sm ghost" href="{{ url_for('web.admin_team', team_id=t.id) }}">View</a></div></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" class="empty-state">No teams yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    <div style="display:flex;justify-content:center;gap:8px;margin-top:16px">
+      {% if page > 1 %}<a class="btn sm" href="{{ url_for('web.admin', page=page-1) }}">← Prev</a>{% endif %}
+      {% if page < total_pages %}<a class="btn sm" href="{{ url_for('web.admin', page=page+1) }}">Next →</a>{% endif %}
+      <span class="muted mono" style="font-size:12px">Page {{ page }} of {{ total_pages }}</span>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}{{ ev.title }} · judging · {{ FEST_NAME }}{% endblock %}
+{% block body %}
+<div class="wrap">
+  <div class="page-head">
+    <div><a class="label" href="{{ url_for('web.judge_dashboard') }}">← judge dashboard</a><h1 style="margin-top:10px">{{ ev.title }}</h1>
+      <p>Score each team out of {{ ev.max_score }}. You've scored {{ scored }} of {{ teams|length }}. Your remarks are private to the organisers.</p></div>
+    <span class="pill {{ ev.status }}">{{ STATUSES[ev.status] }}</span>
+  </div>
+  {% if locked %}<div class="flash warn" style="margin-bottom:20px">Results are published, so scores are locked. Ask the admin to unpublish if something needs fixing.</div>{% endif %}
+  {% if teams %}
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="judge-list">
+    {% for t in teams %}
+      <div class="panel judge-card {{ 'scored' if t.score is not none }}">
+        <div class="panel-head">
+          <div>
+            <span class="mono" style="color:var(--accent);font-size:12px">{{ team_code(t.id) }}</span>
+            <div style="font-weight:600">{{ t.name }}</div>
+            <div class="hint">{{ t.institution }}</div>
+          </div>
+          {% if t.score is not none %}<span class="pill mine">Scored</span>{% endif %}
+        </div>
+        <div class="panel-body judge-grid">
+          <div>
+            {% if t.sub_id %}
+              <div class="label" style="margin-bottom:6px">Project</div>
+              <div style="font-weight:600;margin-bottom:6px">{{ t.project_title or 'Untitled project' }}</div>
+              <div class="actions" style="justify-content:flex-start">
+                <a class="btn sm primary" href="{{ url_for('web.view_project', sub_id=t.sub_id) }}">Open project</a>
+                {% if t.github_url %}<a class="btn sm" href="{{ t.github_url }}" target="_blank" rel="noopener noreferrer">GitHub ↗</a>{% endif %}
+                {% if t.file_name %}<a class="btn sm ghost" href="{{ url_for('web.download_project', sub_id=t.sub_id) }}">Zip · {{ t.file_size | size }}</a>{% endif %}
+              </div>
+              {% if t.notes %}<p class="hint" style="margin-top:10px;white-space:pre-wrap">{{ t.notes | truncate(220) }}</p>{% endif %}
+            {% else %}
+              <span class="muted mono" style="font-size:13px">No project submitted</span>
+            {% endif %}
+          </div>
+          <div>
+            <div class="field"><label>Score / {{ ev.max_score }}</label>
+              <input class="inline-input" type="number" step="0.5" min="0" max="{{ ev.max_score }}" name="score_{{ t.id }}" value="{{ '%g' % t.score if t.score is not none }}" {{ 'disabled' if locked }}></div>
+            <div class="field"><label>Remarks</label>
+              <input name="remarks_{{ t.id }}" value="{{ t.remarks or '' }}" placeholder="optional" maxlength="500" {{ 'disabled' if locked }}></div>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+    </div>
+    {% if not locked %}
+    <div class="sticky-save">
+      <span class="hint">Leave a score blank to clear it.</span>
+      <button class="btn primary">Save my scores →</button>
+    </div>
+    {% endif %}
+  </form>
+  {% else %}
+  <div class="panel empty-state"><span class="label">No teams</span>No team has registered for this event yet.</div>
+  {% endif %}
+</div>
+{% endblock %}

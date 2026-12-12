@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Manage judges · {{ FEST_NAME }}{% endblock %}
+{% block body %}
+<div class="wrap">
+  <div class="page-head">
+    <div><span class="kicker">// admin</span><h1>Judges</h1><p>Create a login for each judge, then assign them to events. Every assigned judge scores every team, and the leaderboard shows the average.</p></div>
+    <a class="btn" href="{{ url_for('web.admin') }}">← control room</a>
+  </div>
+
+  <div class="panel" style="margin-bottom:40px">
+    <div class="panel-head"><span class="label">Judges · {{ judges|length }}</span></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Judge</th><th>Assigned events</th><th class="num">Scores given</th><th>Reset password</th><th></th></tr></thead>
+      <tbody>
+      {% for j in judges %}
+        <tr>
+          <td>{{ j.name }}<div class="hint">{{ j.email }}</div></td>
+          <td>
+            {% for ev in j.events %}
+              <form class="status-form inline-chip" method="post" action="{{ url_for('web.admin_unassign_judge', judge_id=j.id, event_id=ev.id) }}"
+                    onsubmit="return confirm({{ ('Remove ' ~ j.name ~ ' from ' ~ ev.title ~ '? Their scores for it will be deleted.') | tojson | forceescape }})">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <span class="chip on">{{ ev.title }} <button class="x" title="Unassign">×</button></span>
+              </form>
+            {% else %}<span class="muted">None</span>{% endfor %}
+          </td>
+          <td class="num mono">{{ j.n_scores }}</td>
+          <td>
+            <form class="status-form" method="post" action="{{ url_for('web.admin_judge_password', judge_id=j.id) }}" style="display:flex;gap:6px">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="text" name="password" minlength="8" placeholder="new password" style="max-width:150px" autocomplete="off">
+              <button class="btn sm">Set</button>
+            </form>
+          </td>
+          <td>
+            <form class="status-form" method="post" action="{{ url_for('web.admin_delete_judge', judge_id=j.id) }}"
+                  onsubmit="return confirm({{ ('Delete judge ' ~ j.name ~ '? All their scores will be removed.') | tojson | forceescape }})">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn sm danger">Delete</button>
+            </form>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="5" class="empty-state">No judges yet. Add one below.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </div>
+
+  <div class="grid cols-2" style="background:transparent;border:0;gap:24px">
+    <div class="panel">
+      <div class="panel-head"><span class="label">Add a judge</span></div>
+      <div class="panel-body">
+        {% if errors %}<ul class="errors" style="margin-bottom:16px">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+        <form method="post" class="form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="field"><label>Name</label><input name="name" required value="{{ request.form.name or '' }}"></div>
+          <div class="field"><label>Email (their login)</label><input type="email" name="email" required value="{{ request.form.email or '' }}"></div>
+          <div class="field"><label>Password</label><input type="text" name="password" required minlength="8" autocomplete="off"><span class="hint">Share it with the judge. You can reset it later.</span></div>
+          <button class="btn primary">Create judge →</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="panel" id="assign">
+      <div class="panel-head"><span class="label">Assign judge to events</span></div>
+      <div class="panel-body">
+        {% if judges and events %}
+        <form method="post" action="{{ url_for('web.admin_assign_judge_form') }}" class="form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="field"><label>Judge</label>
+            <select name="judge_id">{% for j in judges %}<option value="{{ j.id }}">{{ j.name }}</option>{% endfor %}</select>
+          </div>
+          <div class="field"><label>Events</label>
+            <div class="checks">
+              {% for e in events %}<label class="check"><input type="checkbox" name="event_id" value="{{ e.id }}"> {{ e.title }} <span class="muted">· {{ e.category }}</span></label>{% endfor %}
+            </div>
+          </div>
+          <button class="btn primary">Assign →</button>
+        </form>
+        {% else %}
+        <p class="muted">Add a judge and at least one event first.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

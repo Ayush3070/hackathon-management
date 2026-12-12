@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}{{ sub.project_title or sub.team_name }} · {{ FEST_NAME }}{% endblock %}
+{% block body %}
+<div class="wrap">
+  <div class="page-head">
+    <div>
+      <a class="label" href="{{ back }}">← back</a>
+      <h1 style="margin-top:10px">{{ sub.project_title or 'Untitled project' }}</h1>
+      <p><span class="mono" style="color:var(--accent)">{{ team_code(sub.team_id) }}</span> · {{ sub.team_name }} · {{ sub.institution }} · {{ sub.event_title }}</p>
+    </div>
+    <div class="actions">
+      {% if sub.github_url %}<a class="btn" href="{{ sub.github_url }}" target="_blank" rel="noopener noreferrer">Open on GitHub ↗</a>{% endif %}
+      {% if sub.file_name %}<a class="btn primary" href="{{ url_for('web.download_project', sub_id=sub.id) }}">Download zip ↓</a>{% endif %}
+    </div>
+  </div>
+  <div class="detail">
+    <div class="panel">
+      <div class="panel-head"><span class="label">Files{% if files %} · {{ files|length }}{% endif %}</span>{% if sub.file_name %}<span class="hint">{{ sub.original_name }} · {{ sub.file_size | size }}</span>{% endif %}</div>
+      {% if files %}
+      <div class="table-wrap file-list"><table>
+        <tbody>
+        {% for path, size, ok in files %}
+          <tr>
+            <td class="mono" style="font-size:13px">
+              {% if ok %}<a href="{{ url_for('web.view_project_file', sub_id=sub.id, path=path) }}" style="color:var(--accent)">{{ path }}</a>{% else %}<span class="muted">{{ path }}</span>{% endif %}
+            </td>
+            <td class="num muted mono" style="font-size:12px">{{ size | size }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+      {% elif sub.file_name %}
+      <div class="empty-state"><span class="label">Empty archive</span>The zip has no files.</div>
+      {% else %}
+      <div class="empty-state"><span class="label">No upload</span>This team submitted a GitHub link only.</div>
+      {% endif %}
+    </div>
+    <aside class="panel">
+      <div class="panel-body kv">
+        <div><span>Submitted</span><span>{{ sub.created_at | when }}</span></div>
+        <div><span>Last update</span><span>{{ sub.updated_at | when }}</span></div>
+        <div><span>GitHub</span><span>{% if sub.github_url %}<a href="{{ sub.github_url }}" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">{{ sub.github_url | replace('https://github.com/', '') }}</a>{% else %}—{% endif %}</span></div>
+      </div>
+      {% if sub.notes %}
+      <div class="panel-body" style="border-top:1px solid var(--line)">
+        <div class="label" style="margin-bottom:8px">Notes from the team</div>
+        <p class="prose" style="white-space:pre-wrap;font-size:14px">{{ sub.notes }}</p>
+      </div>
+      {% endif %}
+    </aside>
+  </div>
+</div>
+{% endblock %}

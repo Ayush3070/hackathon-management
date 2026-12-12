@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="wrap"><div class="auth" style="text-align:center">
+  <span class="kicker">// error {{ code or 404 }}</span><h1>{{ title or 'Nothing at this address' }}</h1>
+  <p class="muted" style="margin-bottom:24px">{{ msg or 'The page moved, or never existed.' }}</p>
+  <a class="btn primary" href="{{ url_for('web.index') }}">Back to base →</a>
+</div></div>
+{% endblock %}

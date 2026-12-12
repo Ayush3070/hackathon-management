@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Leaderboard · {{ FEST_NAME }}{% endblock %}
+{% block body %}
+<div class="wrap">
+  <div class="page-head">
+    <div><span class="kicker">// standings</span><h1>Leaderboard</h1>
+    <p>Each team's event score is the average of every judge's marks. Overall points normalise each event to 100, so a 500-point CTF counts the same as a 50-point design round.</p></div>
+  </div>
+  {% set board = overall %}
+  {% if board %}
+    {% include "_board.html" %}
+    {% if total_pages > 1 %}
+    <div style="display:flex;justify-content:center;gap:8px;margin-top:24px">
+      {% if page > 1 %}<a class="btn sm" href="{{ url_for('web.leaderboard', page=page-1) }}">← Prev</a>{% endif %}
+      {% if page < total_pages %}<a class="btn sm" href="{{ url_for('web.leaderboard', page=page+1) }}">Next →</a>{% endif %}
+      <span class="muted mono" style="font-size:12px">Page {{ page }} of {{ total_pages }}</span>
+    </div>
+    {% endif %}
+  {% else %}
+    <div class="panel empty-state"><span class="label">Waiting on judges</span>The board goes live as soon as the first event's results are published.</div>
+  {% endif %}
+
+  {% if boards %}
+  <h2 style="margin:64px 0 20px">By event</h2>
+  <div class="grid cols-2">
+    {% for e, rows in boards %}
+    <a class="card" href="{{ url_for('web.event_detail', event_id=e.id) }}">
+      <div class="top"><span class="tag">{{ e.category }}</span><span class="arrow">→</span></div>
+      <h3>{{ e.title }}</h3>
+      <table>
+        {% for r in rows %}
+        <tr><td class="rank r{{ r.rank }}" style="padding:8px 0">{{ '%02d' % r.rank }}</td><td style="padding:8px 0">{{ r.name }}</td><td class="num" style="padding:8px 0">{{ r.score }}</td></tr>
+        {% endfor %}
+      </table>
+    </a>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Events · {{ FEST_NAME }}{% endblock %}
+{% block body %}
+<div class="wrap">
+  <div class="page-head">
+    <div><span class="kicker">// schedule</span><h1>Events</h1><p>Register before an event goes live. Scores land on the leaderboard after judging.</p></div>
+  </div>
+  <div class="chips">
+    <a class="chip {{ 'on' if not active_cat }}" href="{{ url_for('web.events') }}">All</a>
+    {% for c in cats %}<a class="chip {{ 'on' if c == active_cat }}" href="{{ url_for('web.events', category=c) }}">{{ c }}</a>{% endfor %}
+  </div>
+  {% if events %}
+  <div class="grid cols-2">{% for e in events %}{% include "_event_card.html" %}{% endfor %}</div>
+  <div style="display:flex;justify-content:center;gap:8px;margin-top:24px">
+    {% if page > 1 %}<a class="btn sm" href="{{ url_for('web.events', page=page-1, category=active_cat) }}">← Prev</a>{% endif %}
+    {% if page < total_pages %}<a class="btn sm" href="{{ url_for('web.events', page=page+1, category=active_cat) }}">Next →</a>{% endif %}
+    <span class="muted mono" style="font-size:12px">Page {{ page }} of {{ total_pages }}</span>
+  </div>
+  {% else %}
+  <div class="panel empty-state"><span class="label">No events</span>Nothing in this category yet.</div>
+  {% endif %}
+</div>
+{% endblock %}

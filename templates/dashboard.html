@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}{{ me.name }} · {{ FEST_NAME }}{% endblock %}
+{% block body %}
+<div class="wrap">
+  <div class="page-head">
+    <div><span class="kicker">// team console</span><h1>{{ me.name }}</h1><p>{{ me.institution }}</p></div>
+    <div style="text-align:right"><div class="label">Team ID</div><div class="team-id">{{ team_code(me.id) }}</div></div>
+  </div>
+  <div class="detail">
+    <div class="panel">
+      <div class="panel-head"><span class="label">Your events</span><a class="btn sm" href="{{ url_for('web.events') }}">+ Join events</a></div>
+      {% if my_events %}
+      <div class="table-wrap"><table>
+        <thead><tr><th>Event</th><th>When</th><th>Status</th><th>Project</th><th class="num">Score</th><th class="num">Rank</th></tr></thead>
+        <tbody>
+        {% for e in my_events %}
+          <tr>
+            <td><a href="{{ url_for('web.event_detail', event_id=e.id) }}">{{ e.title }}</a><div class="hint">{{ e.category }}</div></td>
+            <td class="muted mono" style="font-size:13px">{{ e.starts_at | when }}</td>
+            <td><span class="pill {{ e.status }}">{{ STATUSES[e.status] }}</span></td>
+            <td>
+              {% if e.sub_id %}
+                <span class="sub-ok">✓ Submitted</span>
+                <div class="hint">{% if e.github_url %}GitHub{% endif %}{% if e.github_url and e.original_name %} + {% endif %}{% if e.original_name %}zip{% endif %}</div>
+                <a class="btn sm ghost" href="{{ url_for('web.submit_project', event_id=e.id) }}">{{ 'Update' if e.status in ('upcoming','open') else 'View' }}</a>
+              {% elif e.status in ('upcoming','open') %}
+                <a class="btn sm primary" href="{{ url_for('web.submit_project', event_id=e.id) }}">Submit →</a>
+              {% else %}<span class="muted mono" style="font-size:12px">Not submitted</span>{% endif %}
+            </td>
+            <td class="num">{{ e.score if e.status == 'results' and e.score is not none else '—' }}</td>
+            <td class="num">{% if ranks.get(e.id) %}<span class="rank r{{ ranks[e.id] }}">#{{ ranks[e.id] }}</span>{% else %}—{% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+      {% else %}
+      <div class="empty-state"><span class="label">No events yet</span>Your team hasn't joined any events. <a href="{{ url_for('web.events') }}" style="color:var(--accent)">Pick some →</a></div>
+      {% endif %}
+    </div>
+    <aside class="panel">
+      <div class="panel-head"><span class="label">Roster · {{ members|length + 1 }}</span><a class="btn sm" href="{{ url_for('web.team_edit') }}">Edit profile</a></div>
+      <div class="panel-body kv">
+        <div><span>Leader</span><span>{{ me.leader_name }}</span></div>
+        {% for m in members %}<div><span>{{ m.year or 'Member' }}</span><span>{{ m.name }}</span></div>{% endfor %}
+      </div>
+      <div class="panel-body" style="border-top:1px solid var(--line)">
+        <div class="hint">{{ me.leader_email }} · {{ me.leader_phone }}</div>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

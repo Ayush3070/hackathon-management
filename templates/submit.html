@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Submit project · {{ ev.title }} · {{ FEST_NAME }}{% endblock %}
+{% block body %}
+<div class="wrap" style="max-width:820px">
+  <div class="page-head">
+    <div>
+      <a class="label" href="{{ url_for('web.dashboard') }}">← team console</a>
+      <h1 style="margin-top:10px">Project · {{ ev.title }}</h1>
+      <p>Share a GitHub link, upload a zip, or upload your project folder. Any one is enough, and both a link and a file is best.</p>
+    </div>
+    <span class="pill {{ ev.status }}">{{ STATUSES[ev.status] }}</span>
+  </div>
+
+  {% if errors %}<ul class="errors" style="margin-bottom:24px">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+
+  {% if sub %}
+  <div class="panel" style="margin-bottom:28px">
+    <div class="panel-head"><span class="label">Current submission</span><span class="hint">updated {{ sub.updated_at | when }}</span></div>
+    <div class="panel-body kv">
+      {% if sub.project_title %}<div><span>Title</span><span>{{ sub.project_title }}</span></div>{% endif %}
+      <div><span>GitHub</span><span>{% if sub.github_url %}<a href="{{ sub.github_url }}" target="_blank" rel="noopener noreferrer" style="color:var(--accent)">{{ sub.github_url | replace('https://github.com/', '') }}</a>{% else %}—{% endif %}</span></div>
+      <div><span>Files</span><span>{% if sub.file_name %}<a href="{{ url_for('web.view_project', sub_id=sub.id) }}" style="color:var(--accent)">{{ sub.original_name }}</a> <span class="muted mono" style="font-size:12px">· {{ sub.file_size | size }}</span>{% else %}—{% endif %}</span></div>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if can_edit %}
+  <form class="form" method="post" enctype="multipart/form-data" id="submit-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <fieldset>
+      <legend>01 · About the project</legend>
+      <div class="field"><label>Project title</label>
+        <input name="project_title" maxlength="120" value="{{ form.project_title if form else (sub.project_title or '' if sub else '') }}" placeholder="e.g. CampusBot, an AI helpdesk for students"></div>
+      <div class="field"><label>Notes for the judges (optional)</label>
+        <textarea name="notes" maxlength="2000" placeholder="How to run it, demo link, login for the demo, what each member built...">{{ form.notes if form else (sub.notes or '' if sub else '') }}</textarea></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>02 · GitHub repository</legend>
+      <div class="field"><label>Repository link</label>
+        <input name="github_url" value="{{ form.github_url if form else (sub.github_url or '' if sub else '') }}" placeholder="https://github.com/your-team/your-repo">
+        <span class="hint">Make sure the repo is public, or add the organisers as collaborators. Leave blank to remove the link.</span></div>
+    </fieldset>
+
+    <fieldset>
+      <legend>03 · Upload files</legend>
+      <div class="seg" role="tablist">
+        <label><input type="radio" name="upload_mode" value="zip" checked> Zip file</label>
+        <label><input type="radio" name="upload_mode" value="folder"> Whole folder</label>
+      </div>
+      <div class="field mode mode-zip"><label>Project .zip</label>
+        <input type="file" name="project_zip" accept=".zip,application/zip"></div>
+      <div class="field mode mode-folder" hidden><label>Project folder</label>
+        <input type="file" name="project_folder" id="folder-input" webkitdirectory directory multiple>
+        <span class="hint" id="folder-info">We zip it for you and skip node_modules, .git, venv and build folders.</span>
+        <div id="folder-paths"></div></div>
+      <p class="hint">Max {{ max_mb }} MB. A new upload replaces the old one.{% if sub and sub.file_name %} Leaving this empty keeps <b>{{ sub.original_name }}</b>.{% endif %}</p>
+      {% if sub and sub.file_name %}
+      <label class="check"><input type="checkbox" name="remove_file" value="1"> Remove the uploaded file and keep only the GitHub link</label>
+      {% endif %}
+    </fieldset>
+
+    <div style="display:flex;justify-content:flex-end;gap:10px;align-items:center">
+      <span class="hint" id="uploading" hidden>Uploading… keep this tab open.</span>
+      <a class="btn ghost" href="{{ url_for('web.dashboard') }}">Cancel</a>
+      <button class="btn primary" id="submit-btn">{{ 'Update project →' if sub else 'Submit project →' }}</button>
+    </div>
+  </form>
+  {% else %}
+  <div class="panel empty-state"><span class="label">Submissions closed</span>
+    {% if ev.status == 'closed' %}Judging is in progress, so projects are locked.{% else %}Results for this event are out.{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const form = document.getElementById('submit-form');
+  if (!form) return;
+  const modes = form.querySelectorAll('input[name=upload_mode]');
+  const show = () => {
+    const m = form.querySelector('input[name=upload_mode]:checked').value;
+    form.querySelector('.mode-zip').hidden = m !== 'zip';
+    form.querySelector('.mode-folder').hidden = m !== 'folder';
+  };
+  modes.forEach(r => r.addEventListener('change', show)); show();
+
+  // Browsers only send file names for folder uploads, so we send each file's
+  // relative path alongside it (same order) to rebuild the folder on the server.
+  const SKIP = ['node_modules', '.git', 'venv', '.venv', '__pycache__', '.next', 'dist', 'build'];
+  const input = document.getElementById('folder-input'), holder = document.getElementById('folder-paths');
+  const info = document.getElementById('folder-info');
+  input.addEventListener('change', () => {
+    holder.innerHTML = '';
+    let total = 0, kept = 0;
+    for (const f of input.files) {
+      const p = f.webkitRelativePath || f.name;
+      const h = document.createElement('input');
+      h.type = 'hidden'; h.name = 'folder_paths'; h.value = p;
+      holder.appendChild(h);
+      if (!p.split('/').some(part => SKIP.includes(part))) { kept++; total += f.size; }
+    }
+    info.textContent = `${kept} files · ${(total / 1048576).toFixed(1)} MB after skipping node_modules/.git/venv` +
+      (input.files.length > 2000 ? ' · that is a lot of files, consider a zip instead' : '');
+  });
+  form.addEventListener('submit', () => {
+    document.getElementById('uploading').hidden = false;
+    document.getElementById('submit-btn').disabled = true;
+  });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="wrap">
+  <div class="page-head">
+    <div><a class="label" href="{{ url_for('web.admin') }}">← control room</a><h1 style="margin-top:10px">{{ t.name }}</h1><p>{{ t.institution }} · registered {{ t.created_at | when }}</p></div>
+    <div style="text-align:right"><div class="label">Team ID</div><div class="team-id">{{ team_code(t.id) }}</div></div>
+  </div>
+  <div class="detail">
+    <div class="panel">
+      <div class="panel-head"><span class="label">Roster</span></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Name</th><th>Role</th><th>Email</th><th>Phone</th></tr></thead>
+        <tbody>
+          <tr><td>{{ t.leader_name }}</td><td><span class="pill mine">Leader</span></td><td class="muted">{{ t.leader_email }}</td><td class="muted mono">{{ t.leader_phone }}</td></tr>
+          {% for m in members %}<tr><td>{{ m.name }}</td><td class="muted mono">{{ m.year }}</td><td class="muted">{{ m.email or '—' }}</td><td class="muted mono">{{ m.phone or '—' }}</td></tr>{% endfor %}
+        </tbody>
+      </table></div>
+    </div>
+    <aside class="panel">
+      <div class="panel-head"><span class="label">Events · {{ evs|length }}</span></div>
+      <div class="panel-body kv">{% for e in evs %}<div><span>{{ e.title }}</span><span>{% if e.sub_id %}<a href="{{ url_for('web.view_project', sub_id=e.sub_id) }}" style="color:var(--accent)">project →</a>{% else %}<span class="muted">no project</span>{% endif %}</span></div>{% else %}<p class="muted">None yet.</p>{% endfor %}</div>
+      <div class="panel-body" style="border-top:1px solid var(--line)">
+        <form method="post" action="{{ url_for('web.admin_delete_team', team_id=t.id) }}" onsubmit="return confirm({{ ('Remove ' ~ t.name ~ '? This deletes their registrations, projects and scores.') | tojson | forceescape }})">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn danger sm" style="width:100%;justify-content:center">Remove team</button>
+        </form>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

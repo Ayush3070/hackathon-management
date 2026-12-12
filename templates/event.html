@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}{{ ev.title }} · {{ FEST_NAME }}{% endblock %}
+{% block body %}
+<div class="wrap">
+  <div class="page-head">
+    <div>
+      <a class="label" href="{{ url_for('web.events') }}">← events / {{ ev.category }}</a>
+      <h1 style="margin-top:10px">{{ ev.title }}</h1>
+    </div>
+    <span class="pill {{ ev.status }}">{{ STATUSES[ev.status] }}</span>
+  </div>
+  <div class="detail">
+    <div>
+      <p class="prose">{{ ev.description }}</p>
+      {% if ev.status == 'results' %}
+        <h2 style="margin:48px 0 20px">Results</h2>
+        {% include "_board.html" %}
+      {% elif ev.status == 'closed' %}
+        <div class="panel empty-state" style="margin-top:40px"><span class="label">Judging in progress</span>Results will be published here shortly.</div>
+      {% endif %}
+    </div>
+    <aside class="panel">
+      <div class="panel-body kv">
+        <div><span>Starts</span><span>{{ ev.starts_at | when }}</span></div>
+        <div><span>Venue</span><span>{{ ev.venue or 'TBA' }}</span></div>
+        <div><span>Teams in</span><span class="mono">{{ count }}</span></div>
+        <div><span>Max score</span><span class="mono">{{ ev.max_score }}</span></div>
+        {% if ev.max_teams %}<div><span>Capacity</span><span class="mono">{{ count }} / {{ ev.max_teams }}</span></div>{% endif %}
+      </div>
+      <div class="panel-body" style="border-top:1px solid var(--line)">
+        {% if is_admin %}
+          <a class="btn" style="width:100%;justify-content:center" href="{{ url_for('web.admin_scores', event_id=ev.id) }}">Manage scores</a>
+        {% elif not me %}
+          <a class="btn primary" style="width:100%;justify-content:center" href="{{ url_for('web.login', next=request.path) }}">Log in to register</a>
+        {% elif is_registered %}
+          <p class="mono" style="color:var(--accent);font-size:13px;margin-bottom:12px">✓ Your team is registered</p>
+          <a class="btn {{ 'primary' if ev.status in ('upcoming','open') }}" style="width:100%;justify-content:center;margin-bottom:10px" href="{{ url_for('web.submit_project', event_id=ev.id) }}">
+            {{ 'Submit / update project →' if ev.status in ('upcoming','open') else 'View your submission' }}</a>
+          {% if ev.status == 'upcoming' %}
+          <form method="post" action="{{ url_for('web.leave_event', event_id=ev.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn danger sm" style="width:100%;justify-content:center">Withdraw</button>
+          </form>
+          {% endif %}
+        {% elif ev.status in ('upcoming', 'open') %}
+          <form method="post" action="{{ url_for('web.join_event', event_id=ev.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn primary" style="width:100%;justify-content:center">Register team →</button>
+          </form>
+        {% else %}
+          <p class="muted mono" style="font-size:13px">Registrations closed.</p>
+        {% endif %}
+      </div>
+    </aside>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Admin · {{ FEST_NAME }}{% endblock %}
+{% block body %}
+<div class="wrap"><div class="auth">
+  <span class="kicker">// restricted</span><h1>Control room</h1>
+  <p class="muted" style="margin-bottom:24px">Organisers only.</p>
+  <form class="panel" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="panel-body">
+      <div class="field"><label>Username</label><input name="username" required autofocus></div>
+      <div class="field"><label>Password</label><input type="password" name="password" required></div>
+      <button class="btn primary" style="justify-content:center">Enter →</button>
+    </div>
+  </form>
+</div></div>
+{% endblock %}

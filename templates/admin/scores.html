@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}{{ ev.title }} · review · {{ FEST_NAME }}{% endblock %}
+{% block body %}
+<div class="wrap">
+  <div class="page-head">
+    <div><a class="label" href="{{ url_for('web.admin') }}">← control room</a><h1 style="margin-top:10px">{{ ev.title }} · review</h1>
+    <p>Score out of {{ ev.max_score }}. A team's final score is the <b>average of every judge who scored it</b>.
+      For an event with no judges, type the score yourself in the Final column.</p></div>
+    {% set e = ev %}{% include "admin/_lifecycle.html" %}
+  </div>
+
+  {% if judges %}
+  <div class="panel" style="margin-bottom:24px">
+    <div class="panel-body" style="display:flex;gap:24px;align-items:center;flex-wrap:wrap">
+      <div><div class="label">Judging progress</div><div class="mono" style="font-size:22px">{{ done }}/{{ expected }}</div></div>
+      <div style="flex:1;min-width:200px"><div class="progress"><span style="width:{{ (100 * done / expected) | round | int if expected else 0 }}%"></span></div></div>
+      <div class="hint">Judges: {% for j in judges %}{{ j.name }}{{ ', ' if not loop.last }}{% endfor %} · <a href="{{ url_for('web.admin_judges') }}" style="color:var(--accent)">manage</a></div>
+    </div>
+  </div>
+  {% else %}
+  <div class="flash warn" style="margin-bottom:24px">No judges are assigned to this event. <a href="{{ url_for('web.admin_judges') }}">Assign judges</a>, or enter final scores yourself below.</div>
+  {% endif %}
+
+  {% if teams %}
+  <form method="post" class="panel">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="table-wrap"><table>
+      <thead><tr>
+        <th>Team</th><th>Project</th>
+        {% for j in judges %}<th class="num" title="{{ j.email }}">{{ j.name.split(' ')[0] }}</th>{% endfor %}
+        <th class="num" style="width:120px">Final</th><th>Public remark</th>
+      </tr></thead>
+      <tbody>
+      {% for t in teams %}
+        {% set p = progress.get(t.id) %}
+        <tr>
+          <td><span class="mono" style="color:var(--accent);font-size:12px">{{ team_code(t.id) }}</span><div>{{ t.name }}</div><div class="hint">{{ t.institution }}</div></td>
+          <td>
+            {% if t.sub_id %}
+              <a href="{{ url_for('web.view_project', sub_id=t.sub_id) }}" style="color:var(--accent)">{{ t.project_title or 'View project' }}</a>
+              <div class="hint">{% if t.github_url %}GitHub{% endif %}{% if t.github_url and t.file_name %} + {% endif %}{% if t.file_name %}zip{% endif %}</div>
+            {% else %}<span class="muted mono" style="font-size:12px">none</span>{% endif %}
+          </td>
+          {% for j in judges %}
+            {% set js = p.scores.get(j.id) if p else none %}
+            <td class="num mono" {% if js and js[1] %}title="{{ js[1] }}"{% endif %}>{{ '%g' % js[0] if js else '—' }}{% if js and js[1] %}<span class="muted">*</span>{% endif %}</td>
+          {% endfor %}
+          <td class="num">
+            {% if p %}
+              <span class="mono" style="color:var(--accent);font-weight:600">{{ '%g' % p.avg }}</span>
+              <div class="hint">avg of {{ p.n }}</div>
+            {% else %}
+              <input class="inline-input" type="number" step="0.5" min="0" max="{{ ev.max_score }}" name="score_{{ t.id }}" value="{{ '%g' % t.score if t.score is not none }}" {{ 'disabled' if ev.status == 'results' }}>
+            {% endif %}
+          </td>
+          <td><input name="remarks_{{ t.id }}" value="{{ t.remarks or '' }}" placeholder="optional, shown publicly" maxlength="300" {{ 'disabled' if ev.status == 'results' }}></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    <div class="panel-head" style="border-top:1px solid var(--line);border-bottom:0;justify-content:space-between">
+      <span class="hint">{% if judges %}Hover a score marked * to read that judge's private remark.{% endif %}</span>
+      {% if ev.status != 'results' %}
+      <div class="actions">
+        <button class="btn" name="save" value="1">Save</button>
+        {% if ev.status == 'closed' %}
+        <button class="btn primary" name="publish" value="1" onclick="return confirm({{ ('Publish results for ' ~ ev.title ~ '?' ~ (' ' ~ (expected - done) ~ ' judge score(s) are still missing.' if expected > done else '')) | tojson | forceescape }})">Save &amp; publish →</button>
+        {% endif %}
+      </div>
+      {% else %}
+      <span class="hint">Published. Use “Unpublish” on the control room to make changes.</span>
+      {% endif %}
+    </div>
+  </form>
+  {% if ev.status in ('upcoming', 'open') %}<p class="hint" style="margin-top:12px">Close the event (Judging) before publishing. That also locks project submissions.</p>{% endif %}
+  {% else %}
+  <div class="panel empty-state"><span class="label">No teams</span>No team has registered for this event yet.</div>
+  {% endif %}
+</div>
+{% endblock %}

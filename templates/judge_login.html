@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Judge log in · {{ FEST_NAME }}{% endblock %}
+{% block body %}
+<div class="wrap" style="max-width:440px">
+  <div class="auth">
+    <span class="kicker">// judge console</span>
+    <h1>Judge log in</h1>
+    <p class="muted" style="margin-bottom:24px">Use the email and password the organisers gave you.</p>
+    <form class="panel" method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="panel-body">
+        <div class="field"><label>Email</label><input type="email" name="email" required autofocus></div>
+        <div class="field"><label>Password</label><input type="password" name="password" required></div>
+        <button class="btn primary" style="justify-content:center">Log in →</button>
+      </div>
+    </form>
+    <p class="muted" style="margin-top:18px;font-size:14px">No login yet? The organisers create judge accounts. <a href="{{ url_for('web.judge_register') }}" style="color:var(--accent)">Have an invite code?</a></p>
+  </div>
+</div>
+{% endblock %}
