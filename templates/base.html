@@ -2,7 +2,8 @@
 <html lang="en" data-theme="">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0c0e">
   <title>{% block title %}{{ FEST_NAME }}{% endblock %}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
@@ -17,6 +18,20 @@
     })();
 
     document.addEventListener('DOMContentLoaded', function () {
+      // mobile menu
+      var nav = document.querySelector('.nav');
+      var tog = document.querySelector('.nav-toggle');
+      if (nav && tog) {
+        var setOpen = function (open) {
+          nav.classList.toggle('open', open);
+          tog.setAttribute('aria-expanded', open);
+          tog.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+        };
+        tog.addEventListener('click', function () { setOpen(!nav.classList.contains('open')); });
+        nav.querySelectorAll('.nav-links a').forEach(function (a) { a.addEventListener('click', function () { setOpen(false); }); });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+        window.addEventListener('resize', function () { if (window.innerWidth > 860) setOpen(false); });
+      }
       var btn = document.querySelector('.theme-toggle');
       var html = document.documentElement;
       if (!btn) return;
@@ -36,7 +51,10 @@
   <nav class="nav">
     <div class="wrap">
       <a class="brand" href="{{ url_for('web.index') }}"><span class="sq"></span><span class="brand-text">{{ FEST_NAME }}</span></a>
-      <div class="nav-links">
+      <button class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="nav-links">
+        <span></span><span></span><span></span>
+      </button>
+      <div class="nav-links" id="nav-links">
         <button class="theme-toggle" aria-label="Toggle dark mode" aria-pressed="false" type="button">
           <svg class="theme-day-dots" xmlns="http://www.w3.org/2000/svg" width="20" height="26" viewBox="0 0 20 26">
             <circle cx="14" cy="10" r="1" fill="#fff"/>

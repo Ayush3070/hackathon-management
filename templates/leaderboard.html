@@ -27,11 +27,11 @@
     <a class="card" href="{{ url_for('web.event_detail', event_id=e.id) }}">
       <div class="top"><span class="tag">{{ e.category }}</span><span class="arrow">→</span></div>
       <h3>{{ e.title }}</h3>
-      <table>
+      <div class="table-wrap"><table>
         {% for r in rows %}
         <tr><td class="rank r{{ r.rank }}" style="padding:8px 0">{{ '%02d' % r.rank }}</td><td style="padding:8px 0">{{ r.name }}</td><td class="num" style="padding:8px 0">{{ r.score }}</td></tr>
         {% endfor %}
-      </table>
+      </table></div>
     </a>
     {% endfor %}
   </div>

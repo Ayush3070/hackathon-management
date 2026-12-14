@@ -454,3 +454,84 @@ pre.code { font: 13px/1.6 var(--mono); background: var(--bg-2); border: 1px soli
 .field[hidden], .mode[hidden] { display: none !important; }
 .form .seg label, .seg label { white-space: nowrap; letter-spacing: .04em; text-transform: none; margin: 0; }
 .form label.check, label.check { text-transform: none; letter-spacing: normal; font: 400 14px var(--sans, inherit); color: var(--text); margin: 0; }
+
+
+/* ---------- v1.8: mobile & small screens ---------- */
+img, svg, video { max-width: 100%; }
+.nav-toggle { display: none; width: 42px; height: 42px; border: 1px solid var(--line-2); border-radius: var(--radius);
+  background: transparent; cursor: pointer; flex-direction: column; justify-content: center; align-items: center; gap: 5px; }
+.nav-toggle span { display: block; width: 18px; height: 2px; background: var(--text); border-radius: 2px; transition: transform .2s, opacity .2s; }
+.nav.open .nav-toggle span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+.nav.open .nav-toggle span:nth-child(2) { opacity: 0; }
+.nav.open .nav-toggle span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+[data-theme="light"] .nav { background: rgba(246, 245, 241, .85); }
+
+@media (max-width: 860px) {
+  .wrap { width: min(1160px, 100% - 32px); }
+  main { padding: 32px 0 72px; }
+  .nav .wrap { position: relative; gap: 12px; }
+  .nav-toggle { display: inline-flex; margin-left: auto; }
+  .nav-links { display: none; position: absolute; top: 64px; left: -16px; right: -16px; flex-direction: column; align-items: stretch;
+    gap: 2px; padding: 12px 16px 18px; background: var(--bg); border-bottom: 1px solid var(--line);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, .35); max-height: calc(100vh - 64px); overflow-y: auto; }
+  .nav.open .nav-links { display: flex; }
+  .nav-links a:not(.btn) { display: block; padding: 13px 12px; font-size: 15px; }
+  .nav-links .btn { margin: 8px 0 0; justify-content: center; padding: 13px 18px; font-size: 14px; }
+  .nav-links .theme-toggle { align-self: flex-start; margin: 4px 0 8px 12px; }
+  .brand { min-width: 0; }
+  .brand-text { max-width: 60vw; }
+
+  .hero { padding: 48px 0 40px; }
+  .hero p.lead { font-size: 16px; }
+  .term { margin-top: 32px; font-size: 12px; padding: 14px 16px; overflow-x: auto; }
+  .section { padding-top: 48px; }
+  .section-head { flex-wrap: wrap; gap: 8px; }
+  h2 { font-size: 26px; }
+  .card, .panel-body { padding: 20px; }
+  .panel-head { padding: 14px 18px; flex-wrap: wrap; }
+  fieldset { padding: 18px; }
+  .detail { gap: 24px; }
+  .podium > div { padding: 20px; }
+  .sticky-save { flex-wrap: wrap; }
+  .lifecycle { flex-wrap: wrap; row-gap: 4px; }
+  .kv div { gap: 16px; }
+  .kv span:last-child { text-align: right; overflow-wrap: anywhere; }
+  .file-list, .checks { max-height: 60vh; }
+  pre.code { font-size: 12px; padding: 14px; }
+}
+
+@media (max-width: 560px) {
+  body { font-size: 14px; }
+  h1 { font-size: clamp(32px, 10vw, 44px); }
+  .page-head { flex-direction: column; align-items: flex-start; gap: 14px; }
+  .page-head h1 { font-size: 30px; }
+  .hero h1 { max-width: none; }
+  .hero .cta .btn { flex: 1 1 100%; justify-content: center; }
+  .stat { padding: 20px 16px; }
+  .stat .n { font-size: 30px; }
+  .auth { margin-top: 16px; }
+  .auth h1 { font-size: 30px; }
+  .btn { white-space: normal; text-align: center; }
+  .actions { justify-content: flex-start; }
+  .seg { display: flex; flex-wrap: wrap; width: 100%; }
+  .seg label { flex: 1 1 auto; justify-content: center; }
+  th, td { padding: 10px 12px; }
+  .table-wrap table { min-width: 520px; }
+  .card .table-wrap table, .file-list table { min-width: 0; }
+  .card .meta { gap: 10px 14px; }
+  .team-id { font-size: 22px; overflow-wrap: anywhere; }
+  .inline-input { max-width: 90px; }
+  .sticky-save .btn { flex: 1 1 100%; justify-content: center; }
+  footer .wrap { flex-direction: column; gap: 6px; }
+}
+
+@media (max-width: 380px) {
+  .stats { grid-template-columns: 1fr; }
+  .stat { border-right: 0 !important; border-bottom: 1px solid var(--line); }
+  .stat:last-child { border-bottom: 0; }
+}
+
+/* stop iOS from zooming into inputs */
+@media (max-width: 860px) and (pointer: coarse) {
+  input, select, textarea { font-size: 16px; }
+}
