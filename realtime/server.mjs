@@ -32,6 +32,6 @@ export const server = http.createServer(async (req, res) => {
 
 export const close = async () => { server.close(); await pool.end() }
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const port = Number(process.env.REALTIME_PORT || 8787)
-  server.listen(port, () => console.log(`realtime api on http://127.0.0.1:${port}`))
+  const port = Number(process.env.REALTIME_PORT || process.env.PORT || 8787)
+  server.listen(port, "0.0.0.0", () => console.log(`realtime api on http://127.0.0.1:${port}`))
 }

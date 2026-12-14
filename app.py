@@ -117,7 +117,7 @@ def create_app():
         app.logger.setLevel(logging.INFO)
         app.logger.info("HACKFEST startup (db=%s%s, storage=%s, mail=%s)", app.config["DB_ENGINE"],
                         f" {redact_url(database_url())}" if database_url() else "",
-                        app.config["STORAGE_BACKEND"], "smtp" if app.config["MAIL_ENABLED"] else "off")
+                        app.config["STORAGE_BACKEND"], mailer.backend())
 
 
     # ---------------- extensions ----------------

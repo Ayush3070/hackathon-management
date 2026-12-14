@@ -124,3 +124,9 @@ npm run realtime:subscribe     # terminal 2 - then insert a row anywhere (SQL ed
 ```
 Keep `NEON_REALTIME_SECRET` server-side only; a sealed query is a short-lived bearer token (renew via `renew()` before `expiresAt`).
 Before production, put an admin-auth check in front of `POST /realtime/announcements`.
+
+## Theme backgrounds
+`static/img/bg-dark.webp` shows in dark mode and `static/img/bg-light.webp` in light mode (set via `--bg-photo` in `static/style.css`, with a light veil `--bg-veil` for text contrast). Swap either file to change the look.
+
+## Password-reset email (Brevo)
+Set `BREVO_API_KEY` and `MAIL_FROM` on your host. The app sends reset links over Brevo's HTTPS API, which works on hosts that block SMTP ports, like Render's free plan. SMTP_* still works as a fallback. Free plan: 300 emails a day.
