@@ -1,23 +1,66 @@
-# HACKFEST '26: Hackathon Management Platform
+<div align="center">
 
-A full-stack web app for running a college hackathon or techfest end to end: team registration, event sign-ups, project submissions, judging with averaged scores, and live leaderboards.
+<img src="docs/banner.png" alt="HACKFEST '26 banner" width="100%" />
 
-**Live demo:** https://hackfest-627a.onrender.com (free hosting, so the first load can take ~30 seconds while it wakes up)
+# 🚀 HACKFEST '26 · Hackathon Management Platform
+
+**Run a college hackathon end to end: team registration, project submissions, fair judging and live leaderboards.**
+
+[![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![Flask](https://img.shields.io/badge/Flask-3.x-000000?style=for-the-badge&logo=flask&logoColor=white)](https://flask.palletsprojects.com/)
+[![Postgres](https://img.shields.io/badge/Neon-Postgres-00E599?style=for-the-badge&logo=postgresql&logoColor=white)](https://neon.com/)
+[![SQLite](https://img.shields.io/badge/SQLite-local-003B57?style=for-the-badge&logo=sqlite&logoColor=white)](https://www.sqlite.org/)
+[![Node.js](https://img.shields.io/badge/Node.js-realtime-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+<br/>
+[![Render](https://img.shields.io/badge/Deployed%20on-Render-46E3B7?style=for-the-badge&logo=render&logoColor=white)](https://hackfest-627a.onrender.com)
+[![Docker](https://img.shields.io/badge/Docker-ready-2496ED?style=for-the-badge&logo=docker&logoColor=white)](#deployment)
+[![Tests](https://img.shields.io/badge/tests-55%20passing-brightgreen?style=for-the-badge&logo=pytest&logoColor=white)](#tests)
+[![Last commit](https://img.shields.io/github/last-commit/Ayush3070/hackathon-management?style=for-the-badge&color=ff69b4)](https://github.com/Ayush3070/hackathon-management/commits/main)
+
+### [🌐 Live Demo](https://hackfest-627a.onrender.com) · [⚡ Quick Start](#quick-start) · [🧑‍⚖️ Judging Flow](#judging) · [⚙️ Configuration](#configuration) · [🚢 Deploy](#deployment)
+
+</div>
+
+> [!TIP]
+> The live demo runs on Render's free plan, so the first load can take ~30 seconds while it wakes up.
 
 ---
 
-## Features
+## ✨ Features
 
-- **Teams**: sign up with a team code, add 2 to 6 members, edit the team, reset a forgotten password by email.
-- **Events**: browse events, join or leave them, see each event's lifecycle (Upcoming → Live → Judging → Results).
-- **Project submissions**: submit a GitHub link, a `.zip`, or a whole folder (zipped on the server; `node_modules`, `.git` and `venv` are skipped). Submissions lock once judging starts.
-- **Judging**: judges get their own login, browse each team's files in a built-in code viewer, and give private scores and remarks. Judges can't see each other's marks.
-- **Results & leaderboards**: the admin publishes results; each team's score is the average of every judge who scored it. Event and overall leaderboards update automatically.
-- **Admin console**: create and edit events, manage teams and judges, assign judges to events, review every score, audit log.
-- **Live announcements** (optional): a realtime board powered by Neon Realtime.
-- **Extras**: dark and light themes, mobile-friendly layout, CSRF protection, login rate limiting, JSON API under `/api`.
+<table>
+<tr>
+<td width="50%" valign="top">
 
-## Tech stack
+### 👥 Teams
+Sign up with a unique team code, add 2 to 6 members, edit the team and reset a forgotten password by email.
+
+### 📅 Events
+Browse events, join or leave them, and follow each event's lifecycle:
+`Upcoming` → `Live` → `Judging` → `Results`
+
+### 📦 Project Submissions
+Submit a **GitHub link**, a **.zip** or a **whole folder** (zipped on the server; `node_modules`, `.git` and `venv` skipped). Submissions lock once judging starts.
+
+</td>
+<td width="50%" valign="top">
+
+### 🧑‍⚖️ Judging
+Judges get their own login, browse each team's files in a built-in **code viewer**, and give private scores and remarks. Judges never see each other's marks.
+
+### 🏆 Results & Leaderboards
+Each team's score is the **average of every judge** who scored it. Event and overall leaderboards update the moment results are published.
+
+### 🛠️ Admin Console
+Create events, manage teams and judges, assign judges, review every score, and read the audit log.
+
+</td>
+</tr>
+</table>
+
+**Plus:** 📢 live announcements (Neon Realtime) · 🌗 dark & light themes · 📱 mobile-friendly · 🔒 CSRF protection & login rate limits · 🔌 JSON API under `/api`
+
+## 🧰 Tech stack
 
 | Layer | Tech |
 |---|---|
@@ -29,7 +72,20 @@ A full-stack web app for running a college hackathon or techfest end to end: tea
 | Realtime (optional) | Node.js 20+, `@neon/realtime` |
 | Hosting | Render (Blueprint in `render.yaml`), gunicorn, Docker |
 
-## Project structure
+
+### 🏗️ Architecture
+
+```mermaid
+flowchart LR
+    U["👩‍💻 Teams / 🧑‍⚖️ Judges / 🛠️ Admin"] --> F["🐍 Flask app<br/>(gunicorn)"]
+    F --> DB[("🗄️ Neon Postgres<br/>or SQLite")]
+    F --> S[("📦 Object Storage<br/>or local uploads/")]
+    F --> M["✉️ Brevo / SMTP<br/>reset emails"]
+    R["⚡ Node realtime API"] --> DB
+    R -. live announcements .-> U
+```
+
+## 📁 Project structure
 
 ```
 hackathon-management/
@@ -58,25 +114,28 @@ hackathon-management/
 
 ---
 
-## Run it locally (step by step)
+<a id="quick-start"></a>
 
-The quickest way runs the app on **SQLite with local file uploads**: no database server, no cloud accounts, nothing to sign up for.
+## ⚡ Run it locally (step by step)
 
-### 1. Install the prerequisites
+> [!IMPORTANT]
+> The quickest way runs the app on **SQLite with local file uploads**: no database server, no cloud accounts, nothing to sign up for.
+
+### 1️⃣ Install the prerequisites
 
 - **Python 3.10 or newer** (3.12 recommended): https://www.python.org/downloads/
   Check it with `python3 --version` (on Windows: `python --version`).
 - **Git**: https://git-scm.com/downloads
 - *(Only for the optional realtime board)* **Node.js 20 or newer**: https://nodejs.org
 
-### 2. Clone the repository
+### 2️⃣ Clone the repository
 
 ```bash
 git clone https://github.com/Ayush3070/hackathon-management.git
 cd hackathon-management
 ```
 
-### 3. Create and activate a virtual environment
+### 3️⃣ Create and activate a virtual environment
 
 macOS / Linux:
 ```bash
@@ -89,17 +148,18 @@ Windows (PowerShell):
 python -m venv venv
 venv\Scripts\Activate.ps1
 ```
+> [!NOTE]
 > If PowerShell blocks the script, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once, or use Command Prompt with `venv\Scripts\activate.bat`.
 
 You'll see `(venv)` at the start of your terminal prompt when it's active.
 
-### 4. Install the dependencies
+### 4️⃣ Install the dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### 5. Create your `.env` file
+### 5️⃣ Create your `.env` file
 
 Create a file named `.env` in the project folder with these lines:
 
@@ -115,11 +175,12 @@ To generate a strong `SECRET_KEY`:
 python -c "import secrets; print(secrets.token_hex(32))"
 ```
 
+> [!WARNING]
 > **Don't just copy `.env.example` as-is for local use.** It's set up for production: it has a placeholder `DATABASE_URL` (the app would try to connect to it), an empty `ADMIN_PASS`, and `SESSION_COOKIE_SECURE=true`, which breaks login on `http://localhost`. If you start from it, clear `DATABASE_URL`, set `ADMIN_PASS`, and set `SESSION_COOKIE_SECURE=false`.
 
 `.env` is git-ignored, so your secrets never get committed.
 
-### 6. Start the app
+### 6️⃣ Start the app
 
 ```bash
 python app.py
@@ -127,9 +188,10 @@ python app.py
 
 You should see `Running on http://127.0.0.1:8000`. On first start the app creates `techfest.db` (SQLite), the `uploads/` and `logs/` folders, and seeds four demo events.
 
+> [!TIP]
 > Port 8000 busy? Start it on another port with `PORT=5000 python app.py` (Windows PowerShell: `$env:PORT=5000; python app.py`).
 
-### 7. Try it out
+### 7️⃣ Try it out
 
 | Page | URL |
 |---|---|
@@ -140,7 +202,7 @@ You should see `Running on http://127.0.0.1:8000`. On first start the app create
 | Leaderboard | http://localhost:8000/leaderboard |
 | JSON API | http://localhost:8000/api/events |
 
-**A quick end-to-end test run:**
+#### 🎯 A quick end-to-end test run
 1. Register a team at `/register` and join an event.
 2. In the admin console, open **Judges**, create a judge, and assign them to that event.
 3. Back as the team, open the event from your dashboard and **Submit project** (a GitHub link is fastest).
@@ -150,7 +212,7 @@ You should see `Running on http://127.0.0.1:8000`. On first start the app create
 
 Without email set up, the forgot-password page shows the reset link right on screen, so you can test that flow locally too.
 
-### 8. Stop the app
+### 8️⃣ Stop the app
 
 Press `Ctrl + C` in the terminal. Run `deactivate` to leave the virtual environment. Next time, just activate it again (step 3) and run `python app.py`.
 
@@ -158,7 +220,7 @@ To start fresh with an empty database, stop the app and delete `techfest.db`.
 
 ---
 
-## Optional: run locally against Neon Postgres and cloud storage
+## ☁️ Optional: run locally against Neon Postgres and cloud storage
 
 The app switches backends from environment variables alone:
 
@@ -175,7 +237,7 @@ To move existing SQLite data into Postgres:
 python scripts/migrate_sqlite_to_postgres.py
 ```
 
-## Optional: live announcements (Node.js)
+## 📢 Optional: live announcements (Node.js)
 
 A live **announcements** board: any row added to `public.announcements` reaches every subscriber instantly. It needs a Neon project with Realtime enabled.
 
@@ -207,7 +269,9 @@ Keep `NEON_REALTIME_SECRET` server-side only. Before production, put an admin ch
 
 ---
 
-## Running the tests
+<a id="tests"></a>
+
+## 🧪 Running the tests
 
 With the virtual environment active:
 
@@ -221,11 +285,23 @@ This runs on SQLite with mocked storage (55 tests pass, 2 Postgres-only tests ar
 TEST_DATABASE_URL=<a throwaway Neon branch URL> pytest
 ```
 
+> [!CAUTION]
 > The Postgres run **wipes the `public` schema** before each test. Use a separate Neon branch or a local database, never production.
 
 `python scripts/smoke_test.py http://localhost:8000` drives a running server end to end with CSRF on.
 
-## How judging works
+<a id="judging"></a>
+
+## 🧑‍⚖️ How judging works
+
+```mermaid
+flowchart LR
+    A["🛠️ Admin creates<br/>judges & events"] --> B["👥 Teams submit<br/>projects"]
+    B --> C["🔒 Event moves<br/>to Judging"]
+    C --> D["🧑‍⚖️ Judges score<br/>privately"]
+    D --> E["📊 Admin reviews<br/>& publishes"]
+    E --> F["🏆 Leaderboard<br/>updates"]
+```
 
 1. **Admin → Judges**: create a login (name, email, password) for each judge and tick the events they judge.
 2. **Team leaders** open an event from their dashboard → *Submit project*: a GitHub link, a .zip, or a whole folder. They can update it until the event moves to **Judging**, then submissions lock.
@@ -233,7 +309,9 @@ TEST_DATABASE_URL=<a throwaway Neon branch URL> pytest
 4. **Admin → Review & scores** shows every judge's score per team, the average and the progress (e.g. 7/9 scores in). Close the event, then *Publish*: each team's score is the **average of all judges who scored it**.
 5. Publishing locks the judges' scores. *Unpublish* to reopen them. Events with no judges still work: the admin types final scores directly.
 
-## Configuration
+<a id="configuration"></a>
+
+## ⚙️ Configuration
 
 All settings are environment variables (or lines in `.env`). See `.env.example` for comments on each.
 
@@ -262,26 +340,31 @@ All settings are environment variables (or lines in `.env`). See `.env.example` 
 | `FEST_NAME` / `FEST_TAGLINE` / `TEAM_PREFIX` | `HACKFEST '26` / … / `HF26` | branding and team-code prefix |
 | `MIN_MEMBERS` / `MAX_MEMBERS` | `2` / `6` | team size limits |
 
-## Deployment
+<a id="deployment"></a>
 
-**Render (recommended):** the repo ships a Blueprint in `render.yaml` with two free services in Singapore: the Flask app and the Node realtime API. In Render, choose **New → Blueprint**, pick this repo, and fill in the secrets it asks for (`DATABASE_URL`, `ADMIN_PASS`, the `AWS_*` storage keys, `BREVO_API_KEY`, `PUBLIC_BASE_URL`). Every push to `main` redeploys automatically.
+## 🚢 Deployment
 
-**Docker:**
+### 🟢 Render (recommended)
+The repo ships a Blueprint in `render.yaml` with two free services in Singapore: the Flask app and the Node realtime API. In Render, choose **New → Blueprint**, pick this repo, and fill in the secrets it asks for (`DATABASE_URL`, `ADMIN_PASS`, the `AWS_*` storage keys, `BREVO_API_KEY`, `PUBLIC_BASE_URL`). Every push to `main` redeploys automatically.
+
+### 🐳 Docker
 ```bash
 docker build -t hackfest .
 docker run -p 8000:8000 --env-file .env hackfest
 ```
 
-**Any other host:** `pip install -r requirements.txt`, then start with
+### 🖥️ Any other host
+Run `pip install -r requirements.txt`, then start with
 `gunicorn -w 2 --threads 4 --timeout 120 -b 0.0.0.0:$PORT app:app` (same as the `Procfile`).
 
-**Before going online:** set `SECRET_KEY`, `ADMIN_PASS`, `SESSION_COOKIE_SECURE=true`, `TRUST_PROXY=true`, `SHOW_RESET_TOKEN=false`, email settings and `PUBLIC_BASE_URL`. Back up the database (`pg_dump` with Neon's direct, non-pooled string) before the fest.
+> [!IMPORTANT]
+> **Before going online:** set `SECRET_KEY`, `ADMIN_PASS`, `SESSION_COOKIE_SECURE=true`, `TRUST_PROXY=true`, `SHOW_RESET_TOKEN=false`, email settings and `PUBLIC_BASE_URL`. Back up the database (`pg_dump` with Neon's direct, non-pooled string) before the fest.
 
-## Schema changes
+## 🗃️ Schema changes
 
 Add a new numbered entry to `MIGRATIONS` in `models.py` (use `IF NOT EXISTS`), then run `python scripts/render_schema.py` to refresh `sql/schema.sql` (a test fails if you forget). Optional explicit upgrades: `alembic -c migrations/alembic.ini upgrade head`.
 
-## Troubleshooting
+## 🩺 Troubleshooting
 
 | Problem | Fix |
 |---|---|
@@ -294,7 +377,7 @@ Add a new numbered entry to `MIGRATIONS` in `models.py` (use `IF NOT EXISTS`), t
 | `psycopg` install error | upgrade pip (`python -m pip install --upgrade pip`) and retry |
 
 <details>
-<summary><strong>Changelog</strong></summary>
+<summary><strong>📜 Changelog</strong></summary>
 
 **v1.8**: mobile-friendly layout, hamburger menu, small-screen tweaks.
 
@@ -309,3 +392,13 @@ Add a new numbered entry to `MIGRATIONS` in `models.py` (use `IF NOT EXISTS`), t
 **v1.2**: project submissions (GitHub / zip / folder), judge project viewer, per-judge scoring, averaged results, admin review page, admin-created judge accounts, judge password reset. Fixed CSRF on every form, judge assignment, judge self-registration, password hash in `/api/team`, early leaderboard leaks, audit log saving, Max teams handling, reset token expiry, leaderboard paging, Safari login on localhost, and added 404/403/413 pages.
 
 </details>
+
+---
+
+<div align="center">
+
+Made with ❤️ by **[Ayush Mishra](https://github.com/Ayush3070)**
+
+⭐ If this project helped you, give it a star!
+
+</div>
