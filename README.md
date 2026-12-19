@@ -176,7 +176,7 @@ python -c "import secrets; print(secrets.token_hex(32))"
 ```
 
 > [!WARNING]
-> **Don't just copy `.env.example` as-is for local use.** It's set up for production: it has a placeholder `DATABASE_URL` (the app would try to connect to it), an empty `ADMIN_PASS`, and `SESSION_COOKIE_SECURE=true`, which breaks login on `http://localhost`. If you start from it, clear `DATABASE_URL`, set `ADMIN_PASS`, and set `SESSION_COOKIE_SECURE=false`.
+> **Don't just copy `.env.example` as-is for local use.** It's set up for production: `SECRET_KEY` and `ADMIN_PASS` are empty, `DATABASE_URL` is a placeholder (the app tries to connect to it and fails), and `SESSION_COOKIE_SECURE=true` breaks login over `http://localhost` in Safari. If you start from it, fill in `SECRET_KEY` and `ADMIN_PASS`, clear `DATABASE_URL` and `S3_BUCKET`, and set `SESSION_COOKIE_SECURE=false`.
 
 `.env` is git-ignored, so your secrets never get committed.
 
@@ -206,9 +206,9 @@ You should see `Running on http://127.0.0.1:8000`. On first start the app create
 1. Register a team at `/register` and join an event.
 2. In the admin console, open **Judges**, create a judge, and assign them to that event.
 3. Back as the team, open the event from your dashboard and **Submit project** (a GitHub link is fastest).
-4. In the admin console, move the event to **Judging**.
+4. In the admin console, click **Start** on the event (it goes Live), then **Close** (it moves to Judging).
 5. Log in as the judge at `/judge/login` and score the project.
-6. As admin, open **Review & scores**, close the event and **Publish**. The leaderboard updates.
+6. As admin, open **Review & scores** and click **Save & publish**. The leaderboard updates.
 
 Without email set up, the forgot-password page shows the reset link right on screen, so you can test that flow locally too.
 
@@ -288,7 +288,7 @@ TEST_DATABASE_URL=<a throwaway Neon branch URL> pytest
 > [!CAUTION]
 > The Postgres run **wipes the `public` schema** before each test. Use a separate Neon branch or a local database, never production.
 
-`python scripts/smoke_test.py http://localhost:8000` drives a running server end to end with CSRF on.
+**Smoke test:** with the app running on a fresh database, `python scripts/smoke_test.py http://localhost:8000 --admin-pass <your ADMIN_PASS>` drives the whole flow over real HTTP with CSRF on (2 teams register and submit, 3 judges score, results publish) and ends with `SMOKE TEST PASSED`.
 
 <a id="judging"></a>
 
@@ -369,9 +369,9 @@ Add a new numbered entry to `MIGRATIONS` in `models.py` (use `IF NOT EXISTS`), t
 | Problem | Fix |
 |---|---|
 | `RuntimeError: SECRET_KEY environment variable is required` | add `SECRET_KEY=...` to `.env` (step 5) |
-| Admin login keeps sending you back to the login page | set `SESSION_COOKIE_SECURE=false` for `http://localhost` |
+| Admin login keeps sending you back to the login page | set `SESSION_COOKIE_SECURE=false` for `http://localhost` (Safari drops secure cookies over http) |
 | Admin password doesn't work | check `ADMIN_PASS` in `.env`; an empty `ADMIN_PASS=` line means an empty password |
-| App tries to connect to Postgres and fails | clear `DATABASE_URL` in `.env` to use SQLite |
+| App tries to connect to Postgres and fails (`password authentication failed`) | clear `DATABASE_URL` in `.env` to use SQLite |
 | `Address already in use` | another app uses port 8000; run with `PORT=5000` |
 | `pip` or `python` not found on Windows | reinstall Python with **Add python.exe to PATH** ticked |
 | `psycopg` install error | upgrade pip (`python -m pip install --upgrade pip`) and retry |
