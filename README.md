@@ -1,132 +1,311 @@
-# HACKFEST '26: techfest registration, projects, judging & leaderboard
+# HACKFEST '26: Hackathon Management Platform
 
-## Run it (Mac)
-    cd techfest
-    python3 -m venv venv && source venv/bin/activate
-    pip install -r requirements.txt
-    SECRET_KEY=anything python3 app.py
+A full-stack web app for running a college hackathon or techfest end to end: team registration, event sign-ups, project submissions, judging with averaged scores, and live leaderboards.
 
-Open http://localhost:8000 · Admin: http://localhost:8000/admin (admin / techfest@admin)
+**Live demo:** https://hackfest-627a.onrender.com (free hosting, so the first load can take ~30 seconds while it wakes up)
 
-An existing techfest.db upgrades itself on start (new tables are created automatically).
+---
 
-## Run it on Neon (v1.4)
-Copy `.env.example` to `.env`, fill in the Neon values, and start the app as usual.
-Postgres is used when `DATABASE_URL` is set (Neon's pooled string); project zips go to a
-private S3-compatible bucket when `S3_BUCKET` and its keys are set (Neon Object Storage,
-or Cloudflare R2 / AWS S3). Password-reset links are emailed when `SMTP_*` is set.
-Step by step, from sign-up to going online: **NEON_SETUP.md**.
-With no `.env` the app runs on SQLite + `uploads/` as before. (`SUPABASE_*` storage still works.)
+## Features
 
-## How judging works (v1.2)
-1. **Admin → Judges**: create a login (name, email, password) for each judge and tick the events they judge.
-2. **Team leaders** open an event from their console → *Submit project*: GitHub link, a .zip,
-   or a whole folder (zipped on the server; node_modules/.git/venv are skipped). They can update it
-   until the event moves to **Judging**, then submissions lock.
-3. **Judges** log in at /judge/login, open an event and see every team's project: file browser,
-   code viewer, zip download, GitHub link and the team's notes. Each judge enters their own score
-   and private remarks. Judges can't see each other's marks.
-4. **Admin → Review & scores** shows every judge's score per team, the average and the progress
-   (e.g. 7/9 scores in). Close the event, then *Publish*: each team's score = **average of all
-   judges who scored it**. Event + overall leaderboards use those averages.
-   Events with no judges still work: the admin types final scores directly.
-5. Results lock the judges' scores. *Unpublish* to reopen them.
+- **Teams**: sign up with a team code, add 2 to 6 members, edit the team, reset a forgotten password by email.
+- **Events**: browse events, join or leave them, see each event's lifecycle (Upcoming → Live → Judging → Results).
+- **Project submissions**: submit a GitHub link, a `.zip`, or a whole folder (zipped on the server; `node_modules`, `.git` and `venv` are skipped). Submissions lock once judging starts.
+- **Judging**: judges get their own login, browse each team's files in a built-in code viewer, and give private scores and remarks. Judges can't see each other's marks.
+- **Results & leaderboards**: the admin publishes results; each team's score is the average of every judge who scored it. Event and overall leaderboards update automatically.
+- **Admin console**: create and edit events, manage teams and judges, assign judges to events, review every score, audit log.
+- **Live announcements** (optional): a realtime board powered by Neon Realtime.
+- **Extras**: dark and light themes, mobile-friendly layout, CSRF protection, login rate limiting, JSON API under `/api`.
 
-## Settings (environment variables)
-| Variable | Default | What |
-|---|---|---|
-| SECRET_KEY | required | session signing |
-| ADMIN_USER / ADMIN_PASS | admin / techfest@admin | change before going online |
-| MAX_UPLOAD_MB | 50 | max project upload |
-| UPLOAD_DIR | ./uploads | where project zips are stored (not public) |
-| JUDGE_INVITE_CODE | (empty) | if set, judges can self-register at /judge/register with this code |
-| SESSION_COOKIE_SECURE | false | set true when serving over HTTPS |
-| SHOW_RESET_TOKEN | true without SMTP, false with it | dev: show the password-reset link on screen |
-| SMTP_HOST / SMTP_PORT / SMTP_USER / SMTP_PASS / MAIL_FROM | (empty) | SMTP_HOST set = email reset links |
-| PUBLIC_BASE_URL | (empty) | site address used in emailed links, e.g. https://hackfest.onrender.com |
-| TRUST_PROXY | false | true behind Render/Railway/Nginx so rate limits see real visitor IPs |
-| RATELIMIT_ENABLED | true | 10 login/sign-up attempts per minute per IP |
-| DATABASE_URL | (empty) | Postgres URL (Neon pooled string, host ends in -pooler). Empty = SQLite |
-| DB_CONNECT_RETRIES | 3 | connection retries while a sleeping Neon database wakes |
-| TECHFEST_DB | ./techfest.db | SQLite file, used when DATABASE_URL is empty |
-| S3_BUCKET + AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY / AWS_ENDPOINT_URL_S3 / AWS_REGION | (empty) | store zips in that private bucket (Neon Object Storage, R2, S3). `S3_*` names also accepted |
-| SUPABASE_URL / SUPABASE_SERVICE_KEY / SUPABASE_BUCKET | (empty) | alternative: Supabase Storage bucket (used only if no S3 bucket is set) |
-| SIGNED_URL_TTL | 60 | seconds a signed download link stays valid |
+## Tech stack
 
-## Tests
-    pytest                                    # SQLite + mocked storage (55 run, 2 Postgres-only skipped)
-    TEST_DATABASE_URL=<a throwaway Neon branch's URL> pytest                       # all 57 on Postgres
-The Postgres run wipes that database's `public` schema before each test: use a separate Neon
-branch or a local database, never your production branch. `scripts/smoke_test.py <url>` drives a running server end to end with CSRF on.
+| Layer | Tech |
+|---|---|
+| Backend | Python 3.12, Flask 3, Flask-WTF (CSRF), Flask-Limiter |
+| Frontend | Jinja templates, plain CSS (dark/light themes, responsive) |
+| Database | SQLite locally, Neon Postgres in production |
+| File storage | Local `uploads/` folder, or Neon Object Storage / Cloudflare R2 / AWS S3 |
+| Email | Brevo HTTPS API, or any SMTP server |
+| Realtime (optional) | Node.js 20+, `@neon/realtime` |
+| Hosting | Render (Blueprint in `render.yaml`), gunicorn, Docker |
 
-## Schema changes
-Edit `MIGRATIONS` in models.py (add a new numbered entry, all `IF NOT EXISTS`), then run
-`python scripts/render_schema.py` to refresh `sql/schema.sql` (a test fails if you forget).
-Optional explicit upgrades: `alembic -c migrations/alembic.ini upgrade head` (uses DATABASE_URL or TECHFEST_DB).
+## Project structure
 
-## Before going online
-Set SECRET_KEY, ADMIN_PASS, SESSION_COOKIE_SECURE=true (HTTPS), TRUST_PROXY=true, SHOW_RESET_TOKEN=false,
-SMTP_* and PUBLIC_BASE_URL. Back up the Neon database (pg_dump with the direct string) before the fest.
+```
+hackathon-management/
+├── app.py              # app factory and entry point (python app.py)
+├── web.py              # all web pages: teams, events, admin, judges
+├── api.py              # JSON API (/api/...)
+├── models.py           # schema, migrations and demo seed data
+├── db.py               # SQLite / Postgres switch
+├── storage.py          # local / S3 / Supabase file storage
+├── mailer.py           # password-reset emails (Brevo or SMTP)
+├── projects.py         # submission upload and file-browser helpers
+├── auth.py             # login decorators and rate limits
+├── templates/          # Jinja HTML templates (admin/ holds the admin pages)
+├── static/             # CSS and theme background images
+├── realtime/           # optional Node.js live announcements service
+├── migrations/         # Alembic migrations (optional)
+├── sql/schema.sql      # full Postgres schema
+├── scripts/            # SQLite → Postgres migration, smoke test, schema export
+├── tests/              # pytest suite
+├── .env.example        # every setting, with comments
+├── NEON_SETUP.md       # step-by-step guide for Neon Postgres + storage
+├── render.yaml         # Render deploy Blueprint
+├── Dockerfile / Procfile
+└── requirements.txt
+```
 
-## Changelog v1.4
-- Database moves to **Neon** Postgres: URLs are normalised (`postgres://`, missing `sslmode`), connections
-  retry while a scaled-to-zero Neon compute wakes, pooled (`-pooler`) endpoint supported as before.
-- New storage backend `S3Storage` (boto3, path-style, SigV4): **Neon Object Storage**, Cloudflare R2 or AWS S3.
-  Reads `S3_*` or Neon's own `AWS_*` variable names. Signed downloads keep the 60 s expiry and file name.
-- Password-reset links are now **emailed** over SMTP (`mailer.py`) instead of the TODO; shown on screen only
-  in dev with no SMTP.
-- `TRUST_PROXY` (ProxyFix) so rate limits and links work behind Render/Railway; gunicorn runs 2 workers x 4 threads.
-- `supabase/schema.sql` → `sql/schema.sql`; `SUPABASE_SETUP.md` → `NEON_SETUP.md`; migration script pushes
-  uploads to whichever bucket is configured. New tests in `tests/test_neon.py`.
+---
 
-## Changelog v1.3
-- New: runs on Supabase (Postgres + private Storage bucket) when `.env` says so; SQLite + local
-  uploads otherwise. `db.py` hides the engine differences; `storage.py` stores zips locally or in
-  the bucket; judges/admins download through 60-second signed links behind the same permission checks.
-- New: `supabase/schema.sql`, `scripts/migrate_sqlite_to_postgres.py` (keeps ids, resets sequences,
-  optional upload push), `scripts/smoke_test.py`, `.env.example`, `SUPABASE_SETUP.md`.
-- Fixed: Alembic revisions ran on SQLite only and 0002 referenced a `judges` table no revision created;
-  `.gitignore` excluded the migration files; logging added a duplicate file handler per app instance;
-  logging in without `?next=` sent an empty redirect header.
+## Run it locally (step by step)
 
-## Changelog v1.2
-- New: project submissions (GitHub / zip / folder), judge project viewer, per-judge scoring,
-  averaged results, admin review page, admin-created judge accounts, judge password reset.
-- Fixed: CSRF token was printed as text so every real form POST failed (400); judge "Assign"
-  ignored the chosen event; anyone could self-register as a judge; /api/team exposed the password
-  hash; /api/events/<id>/leaderboard leaked scores before results; publishing skipped the
-  Judging stage; audit log entries were never saved; new events ignored Max teams; bad Max teams
-  input crashed; reset tokens stored the wrong expiry and the reset page lost the email;
-  leaderboard page 2 re-ranked from #1; admin team count showed only the current page;
-  "Log in to register" button submitted an empty login; quotes in team/event names broke delete
-  confirmations; global 50-requests/hour limit would lock out a whole college Wi-Fi;
-  Secure-cookie default broke login on http://localhost in Safari; app-wide 404/403/413 pages.
+The quickest way runs the app on **SQLite with local file uploads**: no database server, no cloud accounts, nothing to sign up for.
 
-## Live queries (Neon Realtime, beta)
+### 1. Install the prerequisites
 
-A live **announcements** board: any row added to `public.announcements` reaches every subscriber instantly.
+- **Python 3.10 or newer** (3.12 recommended): https://www.python.org/downloads/
+  Check it with `python3 --version` (on Windows: `python --version`).
+- **Git**: https://git-scm.com/downloads
+- *(Only for the optional realtime board)* **Node.js 20 or newer**: https://nodejs.org
+
+### 2. Clone the repository
+
+```bash
+git clone https://github.com/Ayush3070/hackathon-management.git
+cd hackathon-management
+```
+
+### 3. Create and activate a virtual environment
+
+macOS / Linux:
+```bash
+python3 -m venv venv
+source venv/bin/activate
+```
+
+Windows (PowerShell):
+```powershell
+python -m venv venv
+venv\Scripts\Activate.ps1
+```
+> If PowerShell blocks the script, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once, or use Command Prompt with `venv\Scripts\activate.bat`.
+
+You'll see `(venv)` at the start of your terminal prompt when it's active.
+
+### 4. Install the dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### 5. Create your `.env` file
+
+Create a file named `.env` in the project folder with these lines:
+
+```env
+SECRET_KEY=change-me-to-any-long-random-string
+ADMIN_USER=admin
+ADMIN_PASS=admin123
+SESSION_COOKIE_SECURE=false
+```
+
+To generate a strong `SECRET_KEY`:
+```bash
+python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+> **Don't just copy `.env.example` as-is for local use.** It's set up for production: it has a placeholder `DATABASE_URL` (the app would try to connect to it), an empty `ADMIN_PASS`, and `SESSION_COOKIE_SECURE=true`, which breaks login on `http://localhost`. If you start from it, clear `DATABASE_URL`, set `ADMIN_PASS`, and set `SESSION_COOKIE_SECURE=false`.
+
+`.env` is git-ignored, so your secrets never get committed.
+
+### 6. Start the app
+
+```bash
+python app.py
+```
+
+You should see `Running on http://127.0.0.1:8000`. On first start the app creates `techfest.db` (SQLite), the `uploads/` and `logs/` folders, and seeds four demo events.
+
+> Port 8000 busy? Start it on another port with `PORT=5000 python app.py` (Windows PowerShell: `$env:PORT=5000; python app.py`).
+
+### 7. Try it out
+
+| Page | URL |
+|---|---|
+| Home | http://localhost:8000 |
+| Register a team | http://localhost:8000/register |
+| Admin console | http://localhost:8000/admin (log in with your `ADMIN_USER` / `ADMIN_PASS`) |
+| Judge login | http://localhost:8000/judge/login |
+| Leaderboard | http://localhost:8000/leaderboard |
+| JSON API | http://localhost:8000/api/events |
+
+**A quick end-to-end test run:**
+1. Register a team at `/register` and join an event.
+2. In the admin console, open **Judges**, create a judge, and assign them to that event.
+3. Back as the team, open the event from your dashboard and **Submit project** (a GitHub link is fastest).
+4. In the admin console, move the event to **Judging**.
+5. Log in as the judge at `/judge/login` and score the project.
+6. As admin, open **Review & scores**, close the event and **Publish**. The leaderboard updates.
+
+Without email set up, the forgot-password page shows the reset link right on screen, so you can test that flow locally too.
+
+### 8. Stop the app
+
+Press `Ctrl + C` in the terminal. Run `deactivate` to leave the virtual environment. Next time, just activate it again (step 3) and run `python app.py`.
+
+To start fresh with an empty database, stop the app and delete `techfest.db`.
+
+---
+
+## Optional: run locally against Neon Postgres and cloud storage
+
+The app switches backends from environment variables alone:
+
+- `DATABASE_URL` set → **Postgres** (use Neon's pooled connection string). Empty → SQLite.
+- `S3_BUCKET` + `AWS_*` keys set → project zips go to a **private S3-compatible bucket** (Neon Object Storage, Cloudflare R2, AWS S3). Empty → local `uploads/`.
+- `BREVO_API_KEY` or `SMTP_HOST` set → password-reset links are **emailed**.
+
+Copy `.env.example` to `.env`, fill in the values, keep `SESSION_COOKIE_SECURE=false` while on `http://localhost`, and run `python app.py`. Tables are created automatically on first start.
+
+The full walkthrough, from creating a Neon account to the storage bucket keys, is in **[NEON_SETUP.md](NEON_SETUP.md)**.
+
+To move existing SQLite data into Postgres:
+```bash
+python scripts/migrate_sqlite_to_postgres.py
+```
+
+## Optional: live announcements (Node.js)
+
+A live **announcements** board: any row added to `public.announcements` reaches every subscriber instantly. It needs a Neon project with Realtime enabled.
+
+1. Install the Node dependencies:
+   ```bash
+   npm install
+   ```
+2. Pull the Neon credentials into `.env.local` (needs the [Neon CLI](https://neon.com/docs/reference/neon-cli)):
+   ```bash
+   neon env pull --service postgres --service realtime --file .env.local
+   ```
+   This provides `DATABASE_URL`, `NEON_REALTIME_URL` and `NEON_REALTIME_SECRET`.
+3. Run it:
+   ```bash
+   npm run realtime:demo          # end-to-end check, prints "PASS: subscriber received the new row"
+   npm run realtime:api           # terminal 1: the API
+   npm run realtime:subscribe     # terminal 2: subscribe, then insert a row and watch it arrive
+   ```
 
 | File | What it does |
 | --- | --- |
-| `realtime/schema.sql` | the table (primary key = stable replica identity, no RLS) |
-| `realtime/queries.mjs` | the live query: `SELECT id, title, created_at FROM announcements ORDER BY id DESC LIMIT 20` |
-| `realtime/server.mjs` | trusted API: `POST /realtime/announcements/live` returns the **sealed** query; `POST /realtime/announcements` inserts and returns the write's `txid` |
-| `realtime/subscriber.mjs` | client: fetches the sealed query and subscribes with `@neon/realtime/client` |
+| `realtime/schema.sql` | the `announcements` table |
+| `realtime/queries.mjs` | the live query (latest 20 announcements) |
+| `realtime/server.mjs` | API: `POST /realtime/announcements/live` returns the sealed query; `POST /realtime/announcements` inserts a row |
+| `realtime/subscriber.mjs` | client that subscribes with `@neon/realtime/client` |
 | `realtime/demo.mjs` | end-to-end proof: subscribe, insert, wait for the change |
 
-Setup (already done for the `hackfest` project): `neon init ... --services postgres,realtime`, `neon deploy`,
-`neon env pull --service postgres --service realtime --file .env.local`, then `npm install`.
+Keep `NEON_REALTIME_SECRET` server-side only. Before production, put an admin check in front of `POST /realtime/announcements`.
+
+---
+
+## Running the tests
+
+With the virtual environment active:
 
 ```bash
-npm run realtime:demo          # prints "PASS: subscriber received the new row"
-npm run realtime:api           # terminal 1
-npm run realtime:subscribe     # terminal 2 - then insert a row anywhere (SQL editor, Python) and watch it arrive
+pytest
 ```
-Keep `NEON_REALTIME_SECRET` server-side only; a sealed query is a short-lived bearer token (renew via `renew()` before `expiresAt`).
-Before production, put an admin-auth check in front of `POST /realtime/announcements`.
 
-## Theme backgrounds
-`static/img/bg-dark.webp` shows in dark mode and `static/img/bg-light.webp` in light mode (set via `--bg-photo` in `static/style.css`, with a light veil `--bg-veil` for text contrast). Swap either file to change the look.
+This runs on SQLite with mocked storage (55 tests pass, 2 Postgres-only tests are skipped). To run all 57 against Postgres:
 
-## Password-reset email (Brevo)
-Set `BREVO_API_KEY` and `MAIL_FROM` on your host. The app sends reset links over Brevo's HTTPS API, which works on hosts that block SMTP ports, like Render's free plan. SMTP_* still works as a fallback. Free plan: 300 emails a day.
+```bash
+TEST_DATABASE_URL=<a throwaway Neon branch URL> pytest
+```
+
+> The Postgres run **wipes the `public` schema** before each test. Use a separate Neon branch or a local database, never production.
+
+`python scripts/smoke_test.py http://localhost:8000` drives a running server end to end with CSRF on.
+
+## How judging works
+
+1. **Admin → Judges**: create a login (name, email, password) for each judge and tick the events they judge.
+2. **Team leaders** open an event from their dashboard → *Submit project*: a GitHub link, a .zip, or a whole folder. They can update it until the event moves to **Judging**, then submissions lock.
+3. **Judges** log in at `/judge/login`, open an event and see every team's project: file browser, code viewer, zip download, GitHub link and the team's notes. Each judge enters their own score and private remarks.
+4. **Admin → Review & scores** shows every judge's score per team, the average and the progress (e.g. 7/9 scores in). Close the event, then *Publish*: each team's score is the **average of all judges who scored it**.
+5. Publishing locks the judges' scores. *Unpublish* to reopen them. Events with no judges still work: the admin types final scores directly.
+
+## Configuration
+
+All settings are environment variables (or lines in `.env`). See `.env.example` for comments on each.
+
+| Variable | Default | What it does |
+|---|---|---|
+| `SECRET_KEY` | **required** | signs sessions |
+| `ADMIN_USER` / `ADMIN_PASS` | `admin` / `techfest@admin` | admin login; change before going online |
+| `SESSION_COOKIE_SECURE` | `false` | `true` only when served over HTTPS |
+| `PORT` | `8000` | port for `python app.py` |
+| `DATABASE_URL` | empty | Postgres URL (Neon pooled string). Empty = SQLite |
+| `TECHFEST_DB` | `./techfest.db` | SQLite file, used when `DATABASE_URL` is empty |
+| `DB_CONNECT_RETRIES` | `3` | retries while a sleeping Neon database wakes |
+| `UPLOAD_DIR` | `./uploads` | local folder for project zips (not public) |
+| `MAX_UPLOAD_MB` | `50` | max project upload size |
+| `S3_BUCKET` + `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `AWS_ENDPOINT_URL_S3` / `AWS_REGION` | empty | store zips in a private S3-compatible bucket (`S3_*` names also accepted) |
+| `SUPABASE_URL` / `SUPABASE_SERVICE_KEY` / `SUPABASE_BUCKET` | empty | alternative: Supabase Storage (used only if no S3 bucket is set) |
+| `SIGNED_URL_TTL` | `60` | seconds a judge's download link stays valid |
+| `BREVO_API_KEY` | empty | send reset emails through Brevo's HTTPS API (wins over SMTP) |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` | empty | send reset emails over SMTP |
+| `MAIL_FROM` | empty | sender address for emails |
+| `PUBLIC_BASE_URL` | empty | site address used in emailed links |
+| `SHOW_RESET_TOKEN` | `true` without email, `false` with it | dev only: show the reset link on screen |
+| `JUDGE_INVITE_CODE` | empty | if set, judges can self-register at `/judge/register` with this code |
+| `TRUST_PROXY` | `false` | `true` behind Render/Railway/Nginx so rate limits see real IPs |
+| `RATELIMIT_ENABLED` | `true` | 10 login/sign-up attempts per minute per IP |
+| `FEST_NAME` / `FEST_TAGLINE` / `TEAM_PREFIX` | `HACKFEST '26` / … / `HF26` | branding and team-code prefix |
+| `MIN_MEMBERS` / `MAX_MEMBERS` | `2` / `6` | team size limits |
+
+## Deployment
+
+**Render (recommended):** the repo ships a Blueprint in `render.yaml` with two free services in Singapore: the Flask app and the Node realtime API. In Render, choose **New → Blueprint**, pick this repo, and fill in the secrets it asks for (`DATABASE_URL`, `ADMIN_PASS`, the `AWS_*` storage keys, `BREVO_API_KEY`, `PUBLIC_BASE_URL`). Every push to `main` redeploys automatically.
+
+**Docker:**
+```bash
+docker build -t hackfest .
+docker run -p 8000:8000 --env-file .env hackfest
+```
+
+**Any other host:** `pip install -r requirements.txt`, then start with
+`gunicorn -w 2 --threads 4 --timeout 120 -b 0.0.0.0:$PORT app:app` (same as the `Procfile`).
+
+**Before going online:** set `SECRET_KEY`, `ADMIN_PASS`, `SESSION_COOKIE_SECURE=true`, `TRUST_PROXY=true`, `SHOW_RESET_TOKEN=false`, email settings and `PUBLIC_BASE_URL`. Back up the database (`pg_dump` with Neon's direct, non-pooled string) before the fest.
+
+## Schema changes
+
+Add a new numbered entry to `MIGRATIONS` in `models.py` (use `IF NOT EXISTS`), then run `python scripts/render_schema.py` to refresh `sql/schema.sql` (a test fails if you forget). Optional explicit upgrades: `alembic -c migrations/alembic.ini upgrade head`.
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| `RuntimeError: SECRET_KEY environment variable is required` | add `SECRET_KEY=...` to `.env` (step 5) |
+| Admin login keeps sending you back to the login page | set `SESSION_COOKIE_SECURE=false` for `http://localhost` |
+| Admin password doesn't work | check `ADMIN_PASS` in `.env`; an empty `ADMIN_PASS=` line means an empty password |
+| App tries to connect to Postgres and fails | clear `DATABASE_URL` in `.env` to use SQLite |
+| `Address already in use` | another app uses port 8000; run with `PORT=5000` |
+| `pip` or `python` not found on Windows | reinstall Python with **Add python.exe to PATH** ticked |
+| `psycopg` install error | upgrade pip (`python -m pip install --upgrade pip`) and retry |
+
+<details>
+<summary><strong>Changelog</strong></summary>
+
+**v1.8**: mobile-friendly layout, hamburger menu, small-screen tweaks.
+
+**v1.7**: password-reset email through Brevo's HTTPS API (works on hosts that block SMTP, like Render's free plan; 300 emails a day free); dark and light theme backgrounds (`static/img/bg-dark.webp`, `bg-light.webp`); Render Blueprint.
+
+**v1.5**: live announcements with Neon Realtime.
+
+**v1.4**: database moved to Neon Postgres (URL normalisation, retries while a sleeping compute wakes, pooled endpoint); new `S3Storage` backend for Neon Object Storage, R2 or S3 with 60-second signed downloads; reset links emailed over SMTP; `TRUST_PROXY`; gunicorn 2 workers × 4 threads; `NEON_SETUP.md`; new tests.
+
+**v1.3**: Supabase (Postgres + private Storage) when configured, SQLite + local uploads otherwise; `db.py` / `storage.py` abstractions; SQLite → Postgres migration script, smoke test, `.env.example`. Fixed Alembic revisions, `.gitignore` excluding migrations, duplicate log handlers, empty login redirects.
+
+**v1.2**: project submissions (GitHub / zip / folder), judge project viewer, per-judge scoring, averaged results, admin review page, admin-created judge accounts, judge password reset. Fixed CSRF on every form, judge assignment, judge self-registration, password hash in `/api/team`, early leaderboard leaks, audit log saving, Max teams handling, reset token expiry, leaderboard paging, Safari login on localhost, and added 404/403/413 pages.
+
+</details>
