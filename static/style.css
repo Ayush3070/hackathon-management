@@ -535,3 +535,77 @@ img, svg, video { max-width: 100%; }
 @media (max-width: 860px) and (pointer: coarse) {
   input, select, textarea { font-size: 16px; }
 }
+
+
+/* ---------- v1.10 liquid-glass theme switcher ---------- */
+.lg-switcher {
+  --c-glass: #bbbbbc; --c-light: #fff; --c-dark: #000;
+  --c-content: var(--text); --c-action: var(--accent);
+  --glass-reflex-dark: 2; --glass-reflex-light: 0.3; --saturation: 150%;
+  --opt: 46px;
+  position: relative; z-index: 1;
+  display: inline-flex; align-items: center; gap: 0;
+  width: calc(var(--opt) * 2 + 8px); height: 42px; min-inline-size: 0;
+  box-sizing: border-box; padding: 4px; margin: 0 10px 0 0;
+  border: none; border-radius: 99em; flex: 0 0 auto;
+  background-color: color-mix(in srgb, var(--c-glass) 12%, transparent);
+  backdrop-filter: blur(8px) url(#lg-switcher-filter) saturate(var(--saturation));
+  -webkit-backdrop-filter: blur(8px) saturate(var(--saturation));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 10%), transparent),
+    inset 1.8px 3px 0px -2px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 90%), transparent),
+    inset -2px -2px 0px -2px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 80%), transparent),
+    inset -3px -8px 1px -6px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 60%), transparent),
+    inset -0.3px -1px 4px 0px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 12%), transparent),
+    inset -1.5px 2.5px 0px -2px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 20%), transparent),
+    inset 0px 3px 4px -2px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 20%), transparent),
+    inset 2px -6.5px 1px -4px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 10%), transparent),
+    0px 1px 5px 0px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 10%), transparent),
+    0px 6px 16px 0px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 8%), transparent);
+  transition: background-color 400ms cubic-bezier(1, 0, 0.4, 1), box-shadow 400ms cubic-bezier(1, 0, 0.4, 1);
+}
+[data-theme="light"] .lg-switcher { --glass-reflex-dark: 1; --glass-reflex-light: 1; }
+.lg-switcher__legend, .lg-switcher__input {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
+  overflow: hidden; white-space: nowrap; clip: rect(0 0 0 0); clip-path: inset(100%);
+}
+.lg-switcher__filter { position: absolute; width: 0; height: 0; z-index: -1; overflow: hidden; }
+.lg-switcher__filter svg { width: 0; height: 0; }
+.lg-switcher__option {
+  --c: var(--c-content);
+  display: flex; justify-content: center; align-items: center;
+  width: var(--opt); height: 100%; padding: 0 10px; box-sizing: border-box;
+  border-radius: 99em; cursor: pointer; transition: all 160ms;
+}
+.lg-switcher__option:hover { --c: var(--c-action); }
+.lg-switcher__option:has(input:checked) { --c: var(--c-content); cursor: auto; }
+.lg-switcher__option:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
+.lg-switcher__icon { display: block; width: 100%; height: auto; transition: scale 200ms cubic-bezier(0.5, 0, 0, 1); }
+.lg-switcher__option:hover .lg-switcher__icon { scale: 1.2; }
+.lg-switcher__option:has(input:checked) .lg-switcher__icon { scale: 1; }
+.lg-switcher::after {
+  content: ''; position: absolute; left: 4px; top: 4px; z-index: -1;
+  width: var(--opt); height: calc(100% - 8px); border-radius: 99em;
+  background-color: color-mix(in srgb, var(--c-glass) 36%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 10%), transparent),
+    inset 2px 1px 0px -1px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 90%), transparent),
+    inset -1.5px -1px 0px -1px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 80%), transparent),
+    inset -2px -6px 1px -5px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 60%), transparent),
+    inset -1px 2px 3px -1px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 20%), transparent),
+    inset 0px -4px 1px -2px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 10%), transparent),
+    0px 3px 6px 0px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 8%), transparent);
+  transition: background-color 400ms cubic-bezier(1, 0, 0.4, 1), box-shadow 400ms cubic-bezier(1, 0, 0.4, 1), translate 400ms cubic-bezier(1, 0, 0.4, 1);
+}
+.lg-switcher:has(input[c-option="1"]:checked)::after { translate: 0 0; transform-origin: right; animation: lgScale1 440ms ease; }
+.lg-switcher:has(input[c-option="2"]:checked)::after { translate: var(--opt) 0; transform-origin: left; animation: lgScale2 440ms ease; }
+.lg-switcher:not([c-previous])::after, .lg-switcher[c-previous=""]::after { animation: none; }
+@keyframes lgScale1 { 0% { scale: 1 1; } 50% { scale: 1.15 1; } 100% { scale: 1 1; } }
+@keyframes lgScale2 { 0% { scale: 1 1; } 50% { scale: 1.2 1; } 100% { scale: 1 1; } }
+.nav-links .lg-switcher { align-self: center; }
+@media (max-width: 860px) {
+  .nav-links .lg-switcher { align-self: flex-start; margin: 4px 0 8px 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lg-switcher::after, .lg-switcher__icon, .lg-switcher__option { animation: none !important; transition: none !important; }
+}
